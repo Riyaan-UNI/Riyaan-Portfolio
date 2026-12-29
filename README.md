@@ -2,6 +2,8 @@
 
 Astro portfolio for projects, notes, interactive experiments, and contact. The site combines server-rendered pages with React and Three.js experiences.
 
+**Live website:** [https://riyaan-portfolio.vercel.app](https://riyaan-portfolio.vercel.app)
+
 ## Stack
 
 - Astro 7 with the Vercel serverless adapter
@@ -71,7 +73,9 @@ npm run preview
 
 ## Deployment
 
-The Vercel project deploys `vercel-deploy` to production. The `main` branch remains the original website as a rollback point. Connect the repository to Vercel, add the Turso Cloud integration and a Vercel Blob store, and set `NOTES_SESSION_SECRET` to a long random value. The Turso integration supplies `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`; the Blob store supplies `BLOB_READ_WRITE_TOKEN`. Also set `GITHUB_USERNAME` if the repository API should use a different public profile.
+The live site is deployed on Vercel at [riyaan-portfolio.vercel.app](https://riyaan-portfolio.vercel.app). Production follows the `vercel-deploy` branch; `main` is preserved as the original website and rollback point. Push changes to `vercel-deploy` to deploy them. To roll back, use the previous Ready deployment in Vercel or switch Production branch tracking back to `main`.
+
+The project is connected to Turso Cloud and Vercel Blob. Their integration supplies `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, and `BLOB_READ_WRITE_TOKEN`. `NOTES_SESSION_SECRET` is stored as a Production secret. Set `GITHUB_USERNAME` only if the repository API should use a different public profile. Do not commit production secrets or database files.
 
 The Turso schema is created automatically the first time the database is used. The contact form and live notes feed require the Turso integration. Note images are stored in Vercel Blob; local development keeps using a SQLite file and the local upload directory.
 
