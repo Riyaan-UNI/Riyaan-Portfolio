@@ -26,7 +26,7 @@ function getEnvAdminPassword(): string | null {
   return null;
 }
 
-function getSigningSecret(): string {
+async function getSigningSecret(): Promise<string> {
   const configured = process.env.NOTES_SESSION_SECRET ?? import.meta.env.NOTES_SESSION_SECRET;
   if (typeof configured === "string" && configured.trim().length >= 16) {
     return configured.trim();
@@ -35,15 +35,15 @@ function getSigningSecret(): string {
   if (envPw) {
     return createHmac("sha256", "notes-session-key").update(envPw).digest("hex");
   }
-  const storedHash = getStoredAdminPasswordHash();
+  const storedHash = await getStoredAdminPasswordHash();
   if (storedHash) {
     return createHmac("sha256", "notes-session-key").update(storedHash).digest("hex");
   }
   return devFallbackSecret;
 }
 
-function signPayload(payload: string): string {
-  return createHmac("sha256", getSigningSecret()).update(payload).digest("base64url");
+async function signPayload(payload: string): Promise<string> {
+  return createHmac("sha256", await getSigningSecret()).update(payload).digest("base64url");
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -70,34 +70,34 @@ function verifyPasswordHash(password: string, stored: string): boolean {
   return timingSafeEqual(derived, keyBuf);
 }
 
-export function isAdminConfigured(): boolean {
-  return getEnvAdminPassword() !== null || getStoredAdminPasswordHash() !== null;
+export async function isAdminConfigured(): Promise<boolean> {
+  return getEnvAdminPassword() !== null || (await getStoredAdminPasswordHash()) !== null;
 }
 
-export function needsAdminSetup(): boolean {
-  return !isAdminConfigured();
+export async function needsAdminSetup(): Promise<boolean> {
+  return !(await isAdminConfigured());
 }
 
-export function setupAdminPassword(password: string): boolean {
-  if (isAdminConfigured()) return false;
+export async function setupAdminPassword(password: string): Promise<boolean> {
+  if (await isAdminConfigured()) return false;
   const hashed = hashPassword(password);
-  return saveStoredAdminPasswordHash(hashed);
+  return await saveStoredAdminPasswordHash(hashed);
 }
 
-export function verifyAdminPassword(candidate: string): boolean {
+export async function verifyAdminPassword(candidate: string): Promise<boolean> {
   const envPw = getEnvAdminPassword();
   if (envPw) {
     return safeEqual(candidate, envPw);
   }
-  const storedHash = getStoredAdminPasswordHash();
+  const storedHash = await getStoredAdminPasswordHash();
   if (!storedHash) return false;
   return verifyPasswordHash(candidate, storedHash);
 }
 
-export function createAdminSessionCookie(cookies: AstroCookies, isSecure: boolean): void {
+export async function createAdminSessionCookie(cookies: AstroCookies, isSecure: boolean): Promise<void> {
   const expiresAt = Date.now() + SESSION_TTL_MS;
   const payload = `admin.${expiresAt}`;
-  const sig = signPayload(payload);
+  const sig = await signPayload(payload);
   cookies.set(COOKIE_NAME, `${payload}.${sig}`, {
     path: "/",
     httpOnly: true,
@@ -111,7 +111,7 @@ export function clearAdminSessionCookie(cookies: AstroCookies): void {
   cookies.delete(COOKIE_NAME, { path: "/" });
 }
 
-export function isAdminRequest(cookies: AstroCookies): boolean {
+export async function isAdminRequest(cookies: AstroCookies): Promise<boolean> {
   const raw = cookies.get(COOKIE_NAME)?.value;
   if (!raw) return false;
   const parts = raw.split(".");
@@ -120,12 +120,12 @@ export function isAdminRequest(cookies: AstroCookies): boolean {
   if (role !== "admin") return false;
   const expiresAt = Number(expiresRaw);
   if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
-  const expectedSig = signPayload(`${role}.${expiresRaw}`);
+  const expectedSig = await signPayload(`${role}.${expiresRaw}`);
   return safeEqual(sig, expectedSig);
 }
 
-export function requireAdmin(context: APIContext): Response | null {
-  if (!isAdminConfigured()) {
+export async function requireAdmin(context: APIContext): Promise<Response | null> {
+  if (!(await isAdminConfigured())) {
     return new Response(
       JSON.stringify({
         error: "Create your admin password first using the setup bar on /notes/.",
@@ -133,7 +133,7 @@ export function requireAdmin(context: APIContext): Response | null {
       { status: 401, headers: { "Content-Type": "application/json; charset=utf-8" } },
     );
   }
-  if (!isAdminRequest(context.cookies)) {
+  if (!(await isAdminRequest(context.cookies))) {
     return new Response(
       JSON.stringify({ error: "Admin sign-in required for this action." }),
       { status: 401, headers: { "Content-Type": "application/json; charset=utf-8" } },

@@ -26,9 +26,9 @@ const loginSchema = z.object({
 export const GET: APIRoute = async (context) => {
   return jsonResponse(
     {
-      isAdmin: isAdminRequest(context.cookies),
-      configured: isAdminConfigured(),
-      needsSetup: needsAdminSetup(),
+      isAdmin: await isAdminRequest(context.cookies),
+      configured: await isAdminConfigured(),
+      needsSetup: await needsAdminSetup(),
     },
     200,
     { "Cache-Control": "no-store" },
@@ -59,29 +59,29 @@ export const POST: APIRoute = async (context) => {
   const isSecure = new URL(context.request.url).protocol === "https:";
 
   if (parsed.data.mode === "setup") {
-    if (!needsAdminSetup()) {
+    if (!(await needsAdminSetup())) {
       return jsonResponse({ error: "An admin password is already set. Sign in instead." }, 409);
     }
     if (parsed.data.password.length < 6) {
       return jsonResponse({ error: "Choose a password with at least 6 characters." }, 422);
     }
-    const created = setupAdminPassword(parsed.data.password);
+    const created = await setupAdminPassword(parsed.data.password);
     if (!created) {
       return jsonResponse({ error: "An admin password is already set." }, 409);
     }
-    createAdminSessionCookie(context.cookies, isSecure);
+    await createAdminSessionCookie(context.cookies, isSecure);
     return jsonResponse({ isAdmin: true, configured: true, needsSetup: false }, 201);
   }
 
-  if (!isAdminConfigured()) {
+  if (!(await isAdminConfigured())) {
     return jsonResponse({ error: "No admin password exists yet. Create one first." }, 400);
   }
 
-  if (!verifyAdminPassword(parsed.data.password)) {
+  if (!(await verifyAdminPassword(parsed.data.password))) {
     return jsonResponse({ error: "Incorrect admin password." }, 401);
   }
 
-  createAdminSessionCookie(context.cookies, isSecure);
+  await createAdminSessionCookie(context.cookies, isSecure);
   return jsonResponse({ isAdmin: true, configured: true, needsSetup: false }, 200);
 };
 

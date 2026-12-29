@@ -4,10 +4,11 @@ Astro portfolio for projects, notes, interactive experiments, and contact. The s
 
 ## Stack
 
-- Astro 7 with the Node standalone adapter
+- Astro 7 with the Vercel serverless adapter
 - React 19, TypeScript, and Three.js
 - MDX for long-form notes
-- SQLite for contact messages and the interactive notes feed
+- Turso/libSQL for contact messages and the interactive notes feed in production; local SQLite in development
+- Vercel Blob for note image uploads in production
 - Rapier and Matter.js for physics experiments; MediaPipe for optional in-browser camera input
 
 ## Routes
@@ -32,17 +33,20 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-The app uses `data/portfolio.db` by default and creates it on startup. Database files and `.env` files are ignored by Git. Contact submissions are saved to SQLite; the contact form does not send email.
+Without Turso variables, local development uses `data/portfolio.db` and creates its schema on first use. Database files and `.env` files are ignored by Git. Contact submissions are saved to the database; the contact form does not send email.
 
 Useful environment variables:
 
 | Variable | Purpose |
 | --- | --- |
 | `GITHUB_USERNAME` | Public profile used by the GitHub repositories API route |
-| `PORTFOLIO_DB_PATH` | Optional absolute path for the SQLite database |
+| `TURSO_DATABASE_URL` | Production Turso database URL, supplied by the Vercel Turso integration |
+| `TURSO_AUTH_TOKEN` | Production Turso auth token, supplied by the Vercel Turso integration |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob token for production notes images |
+| `PORTFOLIO_DB_PATH` | Optional local SQLite file path |
 | `NOTES_ADMIN_PASSWORD` | Optional notes administrator password |
-| `NOTES_SESSION_SECRET` | Optional secret used to sign notes administrator sessions; use a long random value in production |
-| `NOTES_UPLOADS_DIR` | Optional persistent directory for notes image uploads |
+| `NOTES_SESSION_SECRET` | Long random secret used to sign notes administrator sessions in production |
+| `NOTES_UPLOADS_DIR` | Local upload directory when Vercel Blob is not configured |
 
 Keep production secrets and database files out of version control. Use persistent storage for the SQLite database and uploads when deploying.
 
@@ -55,7 +59,7 @@ npm run build
 npm run preview
 ```
 
-Run the production server with `npm start`. The Node adapter is configured in `astro.config.mjs`.
+`npm run preview` serves the production build locally. Vercel builds and runs the server-rendered routes through its Astro adapter.
 
 ## Content and configuration
 
@@ -67,9 +71,11 @@ Run the production server with `npm start`. The Node adapter is configured in `a
 
 ## Deployment
 
-Deploy this project to a host that runs the built Node server and supports persistent storage. The contact form, notes feed, and API routes require a server runtime.
+The Vercel project deploys `vercel-deploy` to production. The `main` branch remains the original website as a rollback point. Connect the repository to Vercel, add the Turso Cloud integration and a Vercel Blob store, and set `NOTES_SESSION_SECRET` to a long random value. The Turso integration supplies `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`; the Blob store supplies `BLOB_READ_WRITE_TOKEN`. Also set `GITHUB_USERNAME` if the repository API should use a different public profile.
 
-GitHub Pages is a static file host and cannot run this project's Astro Node server, SQLite database, or server API routes. Publishing the current app to Pages would leave those features unavailable. Keep the Node deployment for a complete site, or create a separate static edition before switching the production host to GitHub Pages.
+The Turso schema is created automatically the first time the database is used. The contact form and live notes feed require the Turso integration. Note images are stored in Vercel Blob; local development keeps using a SQLite file and the local upload directory.
+
+GitHub Pages is a static file host and cannot run this project's server-rendered routes or APIs. The Vercel Hobby plan is intended for personal, non-commercial use and has usage limits; check current plan limits before deploying.
 
 ## Privacy
 

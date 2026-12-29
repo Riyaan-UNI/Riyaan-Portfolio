@@ -40,7 +40,7 @@ export const POST: APIRoute = async (context) => {
     );
   }
 
-  saveContact(result.data);
+  await saveContact(result.data);
   return jsonResponse(
     { message: "Message saved. Thank you for taking the time to write." },
     201,
