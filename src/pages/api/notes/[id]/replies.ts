@@ -52,8 +52,8 @@ export const POST: APIRoute = async (context) => {
     return jsonResponse({ error: firstIssue }, 422);
   }
 
-  const isAdmin = isAdminRequest(context.cookies);
-  const reply = createNoteReply({
+  const isAdmin = await isAdminRequest(context.cookies);
+  const reply = await createNoteReply({
     postId,
     content: parsed.data.content,
     author: parsed.data.author,
@@ -69,14 +69,14 @@ export const DELETE: APIRoute = async (context) => {
   const originError = checkSameOrigin(context);
   if (originError) return originError;
 
-  const authError = requireAdmin(context);
+  const authError = await requireAdmin(context);
   if (authError) return authError;
 
   const postId = parseId(context.params.id);
   const replyId = parseId(new URL(context.request.url).searchParams.get("replyId"));
   if (!postId || !replyId) return jsonResponse({ error: "Invalid post or reply ID." }, 400);
 
-  const deleted = deleteNoteReply(postId, replyId);
+  const deleted = await deleteNoteReply(postId, replyId);
   if (!deleted) return jsonResponse({ error: "Reply not found." }, 404);
 
   return jsonResponse({ deleted: true, replyId }, 200);

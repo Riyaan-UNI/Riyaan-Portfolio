@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { APIRoute } from "astro";
+import { put } from "@vercel/blob";
 import { z } from "zod";
 import { createNotePost, listNotesPosts } from "../../../db/repository";
 import { getVoterId, requireAdmin } from "../../../server/auth";
@@ -45,17 +46,24 @@ async function saveUploadedImage(file: File): Promise<string> {
     throw new RangeError("Image must be 4 MB or smaller.");
   }
 
-  mkdirSync(UPLOADS_DIR, { recursive: true });
   const filename = `${randomUUID()}.${ext}`;
-  const fullPath = resolve(UPLOADS_DIR, filename);
   const buffer = Buffer.from(await file.arrayBuffer());
-  writeFileSync(fullPath, buffer);
-  return `/api/notes/uploads/${filename}`;
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    mkdirSync(UPLOADS_DIR, { recursive: true });
+    writeFileSync(resolve(UPLOADS_DIR, filename), buffer);
+    return `/api/notes/uploads/${filename}`;
+  }
+  const uploaded = await put(`notes/${filename}`, buffer, {
+    access: "public",
+    contentType: file.type,
+    addRandomSuffix: false,
+  });
+  return uploaded.url;
 }
 
 export const GET: APIRoute = async (context) => {
   const voterId = getVoterId(context.cookies);
-  const posts = listNotesPosts(100, voterId);
+  const posts = await listNotesPosts(100, voterId);
   return jsonResponse({ posts }, 200, { "Cache-Control": "no-store" });
 };
 
@@ -63,7 +71,7 @@ export const POST: APIRoute = async (context) => {
   const originError = checkSameOrigin(context);
   if (originError) return originError;
 
-  const authError = requireAdmin(context);
+  const authError = await requireAdmin(context);
   if (authError) return authError;
 
   const rateError = takeRateLimit(context, "notes_post", 30, 10 * 60_000);
@@ -119,6 +127,6 @@ export const POST: APIRoute = async (context) => {
     return jsonResponse({ error: firstIssue }, 422);
   }
 
-  const post = createNotePost({ ...parsed.data, imageUrl });
+  const post = await createNotePost({ ...parsed.data, imageUrl });
   return jsonResponse({ post }, 201);
 };

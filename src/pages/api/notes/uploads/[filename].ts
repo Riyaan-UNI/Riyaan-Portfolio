@@ -17,7 +17,7 @@ const MIME_BY_EXT: Record<string, string> = {
 
 export const GET: APIRoute = async (context) => {
   const filename = context.params.filename ?? "";
-  if (!SAFE_FILENAME_RE.test(filename)) {
+  if (process.env.BLOB_READ_WRITE_TOKEN || !SAFE_FILENAME_RE.test(filename)) {
     return new Response("Not found", { status: 404 });
   }
 
@@ -26,13 +26,10 @@ export const GET: APIRoute = async (context) => {
     return new Response("Not found", { status: 404 });
   }
 
-  const contentType = MIME_BY_EXT[extname(filename).toLowerCase()] ?? "application/octet-stream";
-  const bytes = readFileSync(fullPath);
-
-  return new Response(bytes, {
+  return new Response(readFileSync(fullPath), {
     status: 200,
     headers: {
-      "Content-Type": contentType,
+      "Content-Type": MIME_BY_EXT[extname(filename).toLowerCase()] ?? "application/octet-stream",
       "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
     },

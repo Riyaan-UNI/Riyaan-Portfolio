@@ -13,10 +13,10 @@ import {
 export const prerender = false;
 
 const voterId = getVoterId(Astro.cookies);
-const initialPosts = listNotesPosts(100, voterId);
-const initialIsAdmin = isAdminRequest(Astro.cookies);
-const initialAuthConfigured = isAdminConfigured();
-const initialNeedsSetup = needsAdminSetup();
+const initialPosts = await listNotesPosts(100, voterId);
+const initialIsAdmin = await isAdminRequest(Astro.cookies);
+const initialAuthConfigured = await isAdminConfigured();
+const initialNeedsSetup = await needsAdminSetup();
 const essays = (await getCollection("notes")).sort(
   (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf(),
 );

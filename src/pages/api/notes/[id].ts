@@ -1,6 +1,7 @@
 import { existsSync, unlinkSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import type { APIRoute } from "astro";
+import { del } from "@vercel/blob";
 import { deleteNotePost, getNoteImageUrl, toggleNoteLike } from "../../../db/repository";
 import { getOrCreateVoterId, requireAdmin } from "../../../server/auth";
 import {
@@ -32,7 +33,7 @@ export const PATCH: APIRoute = async (context) => {
 
   const isSecure = new URL(context.request.url).protocol === "https:";
   const voterId = getOrCreateVoterId(context.cookies, isSecure);
-  const result = toggleNoteLike(id, voterId);
+  const result = await toggleNoteLike(id, voterId);
   if (!result) return jsonResponse({ error: "Post not found." }, 404);
 
   return jsonResponse({ post: result.post, liked: result.liked }, 200);
@@ -42,7 +43,7 @@ export const DELETE: APIRoute = async (context) => {
   const originError = checkSameOrigin(context);
   if (originError) return originError;
 
-  const authError = requireAdmin(context);
+  const authError = await requireAdmin(context);
   if (authError) return authError;
 
   const rateError = takeRateLimit(context, "notes_delete", 30, 10 * 60_000);
@@ -51,20 +52,25 @@ export const DELETE: APIRoute = async (context) => {
   const id = parseId(context.params.id);
   if (!id) return jsonResponse({ error: "Invalid post ID." }, 400);
 
-  const imageUrl = getNoteImageUrl(id);
-  const deleted = deleteNotePost(id);
+  const imageUrl = await getNoteImageUrl(id);
+  const deleted = await deleteNotePost(id);
   if (!deleted) return jsonResponse({ error: "Post not found." }, 404);
 
-  if (imageUrl?.startsWith("/api/notes/uploads/")) {
-    const filename = basename(imageUrl);
-    if (SAFE_FILENAME_RE.test(filename)) {
-      const fullPath = resolve(UPLOADS_DIR, filename);
-      if (fullPath.startsWith(UPLOADS_DIR) && existsSync(fullPath)) {
-        try {
+  if (imageUrl) {
+    try {
+      if (imageUrl.startsWith("/api/notes/uploads/")) {
+        const filename = basename(imageUrl);
+        const fullPath = resolve(UPLOADS_DIR, filename);
+        if (SAFE_FILENAME_RE.test(filename) && fullPath.startsWith(UPLOADS_DIR) && existsSync(fullPath)) {
           unlinkSync(fullPath);
-        } catch {}
+        }
+      } else {
+        const parsed = new URL(imageUrl);
+        if (parsed.protocol === "https:" && parsed.hostname.endsWith(".public.blob.vercel-storage.com")) {
+          await del(imageUrl);
+        }
       }
-    }
+    } catch {}
   }
 
   return jsonResponse({ deleted: true, id }, 200);

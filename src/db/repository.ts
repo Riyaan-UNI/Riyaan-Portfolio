@@ -1,84 +1,101 @@
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import Database from "better-sqlite3";
+import { createClient, type Client } from "@libsql/client";
 
-const databasePath = resolve(process.env.PORTFOLIO_DB_PATH ?? "data/portfolio.db");
-mkdirSync(dirname(databasePath), { recursive: true });
+const localDatabasePath = resolve(process.env.PORTFOLIO_DB_PATH ?? "data/portfolio.db");
+if (!process.env.TURSO_DATABASE_URL) mkdirSync(dirname(localDatabasePath), { recursive: true });
 
-const database = new Database(databasePath);
-database.pragma("journal_mode = WAL");
-database.pragma("foreign_keys = ON");
-database.exec(`
-  CREATE TABLE IF NOT EXISTS contact_messages (
-    id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL,
-    email TEXT NOT NULL,
-    message TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE IF NOT EXISTS guestbook_entries (
-    id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL,
-    message TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE IF NOT EXISTS notes_posts (
-    id INTEGER PRIMARY KEY,
-    author TEXT NOT NULL DEFAULT 'P M Riyaan',
-    handle TEXT NOT NULL DEFAULT '@riyaan',
-    content TEXT NOT NULL,
-    tag TEXT,
-    image_url TEXT,
-    likes INTEGER NOT NULL DEFAULT 0,
-    pinned INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE IF NOT EXISTS note_replies (
-    id INTEGER PRIMARY KEY,
-    post_id INTEGER NOT NULL REFERENCES notes_posts(id) ON DELETE CASCADE,
-    author TEXT NOT NULL DEFAULT 'Visitor',
-    handle TEXT NOT NULL DEFAULT '@guest',
-    content TEXT NOT NULL,
-    is_admin INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE IF NOT EXISTS notes_admin (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE TABLE IF NOT EXISTS note_likes (
-    post_id INTEGER NOT NULL REFERENCES notes_posts(id) ON DELETE CASCADE,
-    voter_id TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    PRIMARY KEY (post_id, voter_id)
-  );
-`);
+const database: Client = createClient({
+  url: process.env.TURSO_DATABASE_URL ?? `file:${localDatabasePath}`,
+  authToken: process.env.TURSO_AUTH_TOKEN,
+});
 
-// Safe migration for existing databases created before image_url was added.
-const noteColumns = database.prepare("PRAGMA table_info(notes_posts)").all() as Array<{ name: string }>;
-if (!noteColumns.some((col) => col.name === "image_url")) {
-  database.exec("ALTER TABLE notes_posts ADD COLUMN image_url TEXT");
+let schemaReady: Promise<void> | null = null;
+
+async function ensureSchema(): Promise<void> {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      await database.batch([
+        `CREATE TABLE IF NOT EXISTS contact_messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          message TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )`,
+        `CREATE TABLE IF NOT EXISTS guestbook_entries (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          message TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )`,
+        `CREATE TABLE IF NOT EXISTS notes_posts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          author TEXT NOT NULL DEFAULT 'P M Riyaan',
+          handle TEXT NOT NULL DEFAULT '@riyaan',
+          content TEXT NOT NULL,
+          tag TEXT,
+          image_url TEXT,
+          likes INTEGER NOT NULL DEFAULT 0,
+          pinned INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )`,
+        `CREATE TABLE IF NOT EXISTS note_replies (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          post_id INTEGER NOT NULL REFERENCES notes_posts(id) ON DELETE CASCADE,
+          author TEXT NOT NULL DEFAULT 'Visitor',
+          handle TEXT NOT NULL DEFAULT '@guest',
+          content TEXT NOT NULL,
+          is_admin INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )`,
+        `CREATE TABLE IF NOT EXISTS notes_admin (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          password_hash TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )`,
+        `CREATE TABLE IF NOT EXISTS note_likes (
+          post_id INTEGER NOT NULL REFERENCES notes_posts(id) ON DELETE CASCADE,
+          voter_id TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          PRIMARY KEY (post_id, voter_id)
+        )`,
+      ], "write");
+
+      const noteColumns = await database.execute("PRAGMA table_info(notes_posts)");
+      if (!noteColumns.rows.some((row) => row.name === "image_url")) {
+        await database.execute("ALTER TABLE notes_posts ADD COLUMN image_url TEXT");
+      }
+
+      await database.execute(`
+        INSERT INTO notes_posts (author, handle, content, tag, likes, pinned)
+        SELECT 'P M Riyaan', '@riyaan',
+          'Shipped the live Notes feed — backed by SQLite so every post sticks around across reloads. Now supports image attachments, threaded replies, and admin-only posting/deleting.',
+          'ship', 0, 1
+        WHERE NOT EXISTS (SELECT 1 FROM notes_posts)
+      `);
+    })().catch((error) => {
+      schemaReady = null;
+      throw error;
+    });
+  }
+  await schemaReady;
 }
 
-const existingNotes = database
-  .prepare("SELECT COUNT(*) AS count FROM notes_posts")
-  .get() as { count: number };
+function numeric(value: unknown): number {
+  return typeof value === "bigint" ? Number(value) : Number(value ?? 0);
+}
 
-if (existingNotes.count === 0) {
-  database
-    .prepare(
-      `INSERT INTO notes_posts (author, handle, content, tag, likes, pinned)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      "P M Riyaan",
-      "@riyaan",
-      "Shipped the live Notes feed — backed by SQLite so every post sticks around across reloads. Now supports image attachments, threaded replies, and admin-only posting/deleting.",
-      "ship",
-      0,
-      1,
-    );
+function text(value: unknown): string {
+  return typeof value === "string" ? value : String(value ?? "");
+}
+
+function nullableText(value: unknown): string | null {
+  return value == null ? null : text(value);
+}
+
+function bool(value: unknown): boolean {
+  return value === true || value === 1 || value === 1n;
 }
 
 export type GuestbookEntry = {
@@ -88,45 +105,50 @@ export type GuestbookEntry = {
   createdAt: string;
 };
 
-export function saveContact(input: {
+export async function saveContact(input: {
   name: string;
   email: string;
   message: string;
-}): void {
-  database
-    .prepare(
-      "INSERT INTO contact_messages (name, email, message) VALUES (@name, @email, @message)",
-    )
-    .run(input);
+}): Promise<void> {
+  await ensureSchema();
+  await database.execute({
+    sql: "INSERT INTO contact_messages (name, email, message) VALUES (?, ?, ?)",
+    args: [input.name, input.email, input.message],
+  });
 }
 
-export function listGuestbookEntries(limit = 50): GuestbookEntry[] {
-  return database
-    .prepare(
-      `SELECT id, name, message, created_at AS createdAt
-       FROM guestbook_entries ORDER BY id DESC LIMIT ?`,
-    )
-    .all(limit) as GuestbookEntry[];
+export async function listGuestbookEntries(limit = 50): Promise<GuestbookEntry[]> {
+  await ensureSchema();
+  const result = await database.execute({
+    sql: `SELECT id, name, message, created_at AS createdAt
+      FROM guestbook_entries ORDER BY id DESC LIMIT ?`,
+    args: [limit],
+  });
+  return result.rows.map((row) => ({
+    id: numeric(row.id),
+    name: text(row.name),
+    message: text(row.message),
+    createdAt: text(row.createdAt),
+  }));
 }
 
-export function saveGuestbookEntry(input: {
+export async function saveGuestbookEntry(input: {
   name: string;
   message: string;
-}): GuestbookEntry {
-  const result = database
-    .prepare(
-      "INSERT INTO guestbook_entries (name, message) VALUES (@name, @message)",
-    )
-    .run(input);
-  const entry = database
-    .prepare(
-      `SELECT id, name, message, created_at AS createdAt
-       FROM guestbook_entries WHERE id = ?`,
-    )
-    .get(result.lastInsertRowid) as GuestbookEntry | undefined;
-
-  if (!entry) throw new Error("The new guestbook entry could not be read back.");
-  return entry;
+}): Promise<GuestbookEntry> {
+  await ensureSchema();
+  const result = await database.execute({
+    sql: "INSERT INTO guestbook_entries (name, message) VALUES (?, ?) RETURNING id, name, message, created_at AS createdAt",
+    args: [input.name, input.message],
+  });
+  const row = result.rows[0];
+  if (!row) throw new Error("The new guestbook entry could not be read back.");
+  return {
+    id: numeric(row.id),
+    name: text(row.name),
+    message: text(row.message),
+    createdAt: text(row.createdAt),
+  };
 }
 
 export type NoteReply = {
@@ -153,36 +175,36 @@ export type NotePost = {
   replies: NoteReply[];
 };
 
-type RawReplyRow = {
-  id: number;
-  postId: number;
-  author: string;
-  handle: string;
-  content: string;
-  isAdmin: number;
-  createdAt: string;
-};
-
 type RawNoteRow = {
-  id: number;
+  id: number | bigint;
   author: string;
   handle: string;
   content: string;
   tag: string | null;
   imageUrl: string | null;
-  likes: number;
-  pinned: number;
+  likes: number | bigint;
+  pinned: number | bigint | boolean;
+  createdAt: string;
+};
+
+type RawReplyRow = {
+  id: number | bigint;
+  postId: number | bigint;
+  author: string;
+  handle: string;
+  content: string;
+  isAdmin: number | bigint | boolean;
   createdAt: string;
 };
 
 function mapReplyRow(row: RawReplyRow): NoteReply {
   return {
-    id: row.id,
-    postId: row.postId,
+    id: numeric(row.id),
+    postId: numeric(row.postId),
     author: row.author,
     handle: row.handle,
     content: row.content,
-    isAdmin: Boolean(row.isAdmin),
+    isAdmin: bool(row.isAdmin),
     createdAt: row.createdAt,
   };
 }
@@ -193,228 +215,201 @@ function mapNoteRow(
   likedByMe = false,
 ): NotePost {
   return {
-    id: row.id,
+    id: numeric(row.id),
     author: row.author,
     handle: row.handle,
     content: row.content,
     tag: row.tag,
     imageUrl: row.imageUrl ?? null,
-    likes: row.likes,
+    likes: numeric(row.likes),
     likedByMe,
-    pinned: Boolean(row.pinned),
+    pinned: bool(row.pinned),
     createdAt: row.createdAt,
     replies,
   };
 }
 
-export function listNotesPosts(limit = 100, voterId?: string | null): NotePost[] {
-  const rows = database
-    .prepare(
-      `SELECT id, author, handle, content, tag, image_url AS imageUrl, likes, pinned, created_at AS createdAt
-       FROM notes_posts
-       ORDER BY pinned DESC, id DESC
-       LIMIT ?`,
-    )
-    .all(limit) as RawNoteRow[];
+const NOTE_SELECT = `SELECT id, author, handle, content, tag,
+  image_url AS imageUrl, likes, pinned, created_at AS createdAt
+  FROM notes_posts`;
+const REPLY_SELECT = `SELECT id, post_id AS postId, author, handle, content,
+  is_admin AS isAdmin, created_at AS createdAt FROM note_replies`;
 
+export async function listNotesPosts(limit = 100, voterId?: string | null): Promise<NotePost[]> {
+  await ensureSchema();
+  const result = await database.execute({
+    sql: `${NOTE_SELECT} ORDER BY pinned DESC, id DESC LIMIT ?`,
+    args: [limit],
+  });
+  const rows = result.rows as unknown as RawNoteRow[];
   if (rows.length === 0) return [];
 
-  const postIds = rows.map((r) => r.id);
+  const postIds = rows.map((row) => numeric(row.id));
   const placeholders = postIds.map(() => "?").join(",");
-  const replyRows = database
-    .prepare(
-      `SELECT id, post_id AS postId, author, handle, content, is_admin AS isAdmin, created_at AS createdAt
-       FROM note_replies
-       WHERE post_id IN (${placeholders})
-       ORDER BY id ASC`,
-    )
-    .all(...postIds) as RawReplyRow[];
-
+  const replyResult = await database.execute({
+    sql: `${REPLY_SELECT} WHERE post_id IN (${placeholders}) ORDER BY id ASC`,
+    args: postIds,
+  });
   const repliesByPost = new Map<number, NoteReply[]>();
-  for (const r of replyRows) {
-    const mapped = mapReplyRow(r);
-    const list = repliesByPost.get(mapped.postId) ?? [];
-    list.push(mapped);
-    repliesByPost.set(mapped.postId, list);
+  for (const row of replyResult.rows as unknown as RawReplyRow[]) {
+    const reply = mapReplyRow(row);
+    const replies = repliesByPost.get(reply.postId) ?? [];
+    replies.push(reply);
+    repliesByPost.set(reply.postId, replies);
   }
 
-  const likedPostIds = new Set<number>();
+  const likedIds = new Set<number>();
   if (voterId) {
-    const likeRows = database
-      .prepare(
-        `SELECT post_id AS postId FROM note_likes
-         WHERE voter_id = ? AND post_id IN (${placeholders})`,
-      )
-      .all(voterId, ...postIds) as Array<{ postId: number }>;
-    for (const lr of likeRows) likedPostIds.add(lr.postId);
+    const likedResult = await database.execute({
+      sql: `SELECT post_id AS postId FROM note_likes
+        WHERE voter_id = ? AND post_id IN (${placeholders})`,
+      args: [voterId, ...postIds],
+    });
+    for (const row of likedResult.rows) likedIds.add(numeric(row.postId));
   }
 
-  return rows.map((row) =>
-    mapNoteRow(row, repliesByPost.get(row.id) ?? [], likedPostIds.has(row.id)),
-  );
+  return rows.map((row) => mapNoteRow(
+    row,
+    repliesByPost.get(numeric(row.id)) ?? [],
+    likedIds.has(numeric(row.id)),
+  ));
 }
 
-export function createNotePost(input: {
+export async function createNotePost(input: {
   author?: string;
   handle?: string;
   content: string;
   tag?: string | null;
   imageUrl?: string | null;
-}): NotePost {
+}): Promise<NotePost> {
+  await ensureSchema();
   const author = input.author?.trim() || "P M Riyaan";
   const rawHandle = input.handle?.trim() || "@riyaan";
   const handle = rawHandle.startsWith("@") ? rawHandle : `@${rawHandle}`;
   const tag = input.tag?.trim().toLowerCase() || null;
   const imageUrl = input.imageUrl?.trim() || null;
-
-  const result = database
-    .prepare(
-      `INSERT INTO notes_posts (author, handle, content, tag, image_url)
-       VALUES (@author, @handle, @content, @tag, @imageUrl)`,
-    )
-    .run({ author, handle, content: input.content.trim(), tag, imageUrl });
-
-  const row = database
-    .prepare(
-      `SELECT id, author, handle, content, tag, image_url AS imageUrl, likes, pinned, created_at AS createdAt
-       FROM notes_posts WHERE id = ?`,
-    )
-    .get(result.lastInsertRowid) as RawNoteRow | undefined;
-
+  const result = await database.execute({
+    sql: `INSERT INTO notes_posts (author, handle, content, tag, image_url)
+      VALUES (?, ?, ?, ?, ?) RETURNING id, author, handle, content, tag,
+      image_url AS imageUrl, likes, pinned, created_at AS createdAt`,
+    args: [author, handle, input.content.trim(), tag, imageUrl],
+  });
+  const row = result.rows[0] as unknown as RawNoteRow | undefined;
   if (!row) throw new Error("The new note post could not be read back.");
-  return mapNoteRow(row, [], false);
+  return mapNoteRow(row);
 }
 
-const toggleLikeTx = database.transaction(
-  (postId: number, voterId: string): { liked: boolean } | null => {
-    const exists = database.prepare("SELECT id FROM notes_posts WHERE id = ?").get(postId);
-    if (!exists) return null;
-
-    const already = database
-      .prepare("SELECT 1 FROM note_likes WHERE post_id = ? AND voter_id = ?")
-      .get(postId, voterId);
-
-    if (already) {
-      database
-        .prepare("DELETE FROM note_likes WHERE post_id = ? AND voter_id = ?")
-        .run(postId, voterId);
-      database
-        .prepare("UPDATE notes_posts SET likes = MAX(0, likes - 1) WHERE id = ?")
-        .run(postId);
-      return { liked: false };
-    }
-
-    database
-      .prepare("INSERT INTO note_likes (post_id, voter_id) VALUES (?, ?)")
-      .run(postId, voterId);
-    database
-      .prepare("UPDATE notes_posts SET likes = likes + 1 WHERE id = ?")
-      .run(postId);
-    return { liked: true };
-  },
-);
-
-export function toggleNoteLike(
+export async function toggleNoteLike(
   id: number,
   voterId: string,
-): { post: NotePost; liked: boolean } | null {
-  const outcome = toggleLikeTx(id, voterId);
-  if (!outcome) return null;
+): Promise<{ post: NotePost; liked: boolean } | null> {
+  await ensureSchema();
+  const tx = await database.transaction("write");
+  let liked: boolean;
+  try {
+    const post = await tx.execute({ sql: "SELECT id FROM notes_posts WHERE id = ?", args: [id] });
+    if (!post.rows[0]) {
+      await tx.rollback();
+      return null;
+    }
+    const prior = await tx.execute({
+      sql: "SELECT 1 FROM note_likes WHERE post_id = ? AND voter_id = ?",
+      args: [id, voterId],
+    });
+    if (prior.rows[0]) {
+      await tx.execute({ sql: "DELETE FROM note_likes WHERE post_id = ? AND voter_id = ?", args: [id, voterId] });
+      await tx.execute({ sql: "UPDATE notes_posts SET likes = MAX(0, likes - 1) WHERE id = ?", args: [id] });
+      liked = false;
+    } else {
+      await tx.execute({ sql: "INSERT INTO note_likes (post_id, voter_id) VALUES (?, ?)", args: [id, voterId] });
+      await tx.execute({ sql: "UPDATE notes_posts SET likes = likes + 1 WHERE id = ?", args: [id] });
+      liked = true;
+    }
+    await tx.commit();
+  } catch (error) {
+    await tx.rollback();
+    throw error;
+  }
 
-  const row = database
-    .prepare(
-      `SELECT id, author, handle, content, tag, image_url AS imageUrl, likes, pinned, created_at AS createdAt
-       FROM notes_posts WHERE id = ?`,
-    )
-    .get(id) as RawNoteRow | undefined;
+  const [postResult, replyResult] = await Promise.all([
+    database.execute({ sql: `${NOTE_SELECT} WHERE id = ?`, args: [id] }),
+    database.execute({ sql: `${REPLY_SELECT} WHERE post_id = ? ORDER BY id ASC`, args: [id] }),
+  ]);
+  const row = postResult.rows[0] as unknown as RawNoteRow | undefined;
   if (!row) return null;
-
-  const replies = (
-    database
-      .prepare(
-        `SELECT id, post_id AS postId, author, handle, content, is_admin AS isAdmin, created_at AS createdAt
-         FROM note_replies WHERE post_id = ? ORDER BY id ASC`,
-      )
-      .all(id) as RawReplyRow[]
-  ).map(mapReplyRow);
-
   return {
-    post: mapNoteRow(row, replies, outcome.liked),
-    liked: outcome.liked,
+    post: mapNoteRow(row, (replyResult.rows as unknown as RawReplyRow[]).map(mapReplyRow), liked),
+    liked,
   };
 }
 
-export function getNoteImageUrl(id: number): string | null {
-  const row = database
-    .prepare("SELECT image_url AS imageUrl FROM notes_posts WHERE id = ?")
-    .get(id) as { imageUrl: string | null } | undefined;
-  return row?.imageUrl ?? null;
+export async function getNoteImageUrl(id: number): Promise<string | null> {
+  await ensureSchema();
+  const result = await database.execute({
+    sql: "SELECT image_url AS imageUrl FROM notes_posts WHERE id = ?",
+    args: [id],
+  });
+  return nullableText(result.rows[0]?.imageUrl);
 }
 
-export function deleteNotePost(id: number): boolean {
-  const info = database
-    .prepare("DELETE FROM notes_posts WHERE id = ?")
-    .run(id);
-  return info.changes > 0;
+export async function deleteNotePost(id: number): Promise<boolean> {
+  await ensureSchema();
+  const tx = await database.transaction("write");
+  try {
+    await tx.execute({ sql: "DELETE FROM note_replies WHERE post_id = ?", args: [id] });
+    await tx.execute({ sql: "DELETE FROM note_likes WHERE post_id = ?", args: [id] });
+    const result = await tx.execute({ sql: "DELETE FROM notes_posts WHERE id = ?", args: [id] });
+    await tx.commit();
+    return result.rowsAffected > 0;
+  } catch (error) {
+    await tx.rollback();
+    throw error;
+  }
 }
 
-export function createNoteReply(input: {
+export async function createNoteReply(input: {
   postId: number;
   author?: string;
   handle?: string;
   content: string;
   isAdmin?: boolean;
-}): NoteReply | null {
-  const exists = database
-    .prepare("SELECT id FROM notes_posts WHERE id = ?")
-    .get(input.postId);
-  if (!exists) return null;
-
+}): Promise<NoteReply | null> {
+  await ensureSchema();
   const isAdmin = Boolean(input.isAdmin);
   const author = input.author?.trim() || (isAdmin ? "P M Riyaan" : "Visitor");
   const rawHandle = input.handle?.trim() || (isAdmin ? "@riyaan" : "@guest");
   const handle = rawHandle.startsWith("@") ? rawHandle : `@${rawHandle}`;
-
-  const result = database
-    .prepare(
-      `INSERT INTO note_replies (post_id, author, handle, content, is_admin)
-       VALUES (@postId, @author, @handle, @content, @isAdmin)`,
-    )
-    .run({
-      postId: input.postId,
-      author,
-      handle,
-      content: input.content.trim(),
-      isAdmin: isAdmin ? 1 : 0,
-    });
-
-  const row = database
-    .prepare(
-      `SELECT id, post_id AS postId, author, handle, content, is_admin AS isAdmin, created_at AS createdAt
-       FROM note_replies WHERE id = ?`,
-    )
-    .get(result.lastInsertRowid) as RawReplyRow | undefined;
-
+  const result = await database.execute({
+    sql: `INSERT INTO note_replies (post_id, author, handle, content, is_admin)
+      SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM notes_posts WHERE id = ?)
+      RETURNING id, post_id AS postId, author, handle, content, is_admin AS isAdmin,
+      created_at AS createdAt`,
+    args: [input.postId, author, handle, input.content.trim(), isAdmin ? 1 : 0, input.postId],
+  });
+  const row = result.rows[0] as unknown as RawReplyRow | undefined;
   return row ? mapReplyRow(row) : null;
 }
 
-export function deleteNoteReply(postId: number, replyId: number): boolean {
-  const info = database
-    .prepare("DELETE FROM note_replies WHERE id = ? AND post_id = ?")
-    .run(replyId, postId);
-  return info.changes > 0;
+export async function deleteNoteReply(postId: number, replyId: number): Promise<boolean> {
+  await ensureSchema();
+  const result = await database.execute({
+    sql: "DELETE FROM note_replies WHERE id = ? AND post_id = ?",
+    args: [replyId, postId],
+  });
+  return result.rowsAffected > 0;
 }
 
-export function getStoredAdminPasswordHash(): string | null {
-  const row = database
-    .prepare("SELECT password_hash AS passwordHash FROM notes_admin WHERE id = 1")
-    .get() as { passwordHash: string } | undefined;
-  return row?.passwordHash ?? null;
+export async function getStoredAdminPasswordHash(): Promise<string | null> {
+  await ensureSchema();
+  const result = await database.execute("SELECT password_hash AS passwordHash FROM notes_admin WHERE id = 1");
+  return nullableText(result.rows[0]?.passwordHash);
 }
 
-export function saveStoredAdminPasswordHash(passwordHash: string): boolean {
-  const info = database
-    .prepare("INSERT OR IGNORE INTO notes_admin (id, password_hash) VALUES (1, ?)")
-    .run(passwordHash);
-  return info.changes > 0;
+export async function saveStoredAdminPasswordHash(passwordHash: string): Promise<boolean> {
+  await ensureSchema();
+  const result = await database.execute({
+    sql: "INSERT OR IGNORE INTO notes_admin (id, password_hash) VALUES (1, ?)",
+    args: [passwordHash],
+  });
+  return result.rowsAffected > 0;
 }
