@@ -1,14 +1,30 @@
-# Riyaan's Portfolio
+# P M Riyaan — Portfolio
 
-An Astro 7 server-rendered portfolio with an editorial, branching project index,
-typed MDX notes, isolated React experiments, and a SQLite-backed contact inbox.
+Astro portfolio for projects, notes, interactive experiments, and contact. The site combines server-rendered pages with React and Three.js experiences.
+
+## Stack
+
+- Astro 7 with the Node standalone adapter
+- React 19, TypeScript, and Three.js
+- MDX for long-form notes
+- SQLite for contact messages and the interactive notes feed
+- Rapier and Matter.js for physics experiments; MediaPipe for optional in-browser camera input
+
+## Routes
+
+- `/` — portfolio homepage, project showcase, and interactive hero
+- `/projects/` and `/projects/:slug/` — project index and case studies
+- `/notes/` and `/notes/:slug/` — live notes feed and long-form notes
+- `/lab/` — optional interactive experiments
+- `/resume/` — printable résumé
+- `/contact/` — contact form
 
 ## Requirements
 
-- Node.js 22.23.4 or newer (Astro 7's minimum)
+- Node.js 22 or newer
 - npm
 
-## Local development
+## Run locally
 
 ```powershell
 npm install
@@ -16,28 +32,21 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-The local server stores contact messages in `data/portfolio.db`. Keep that file
-private and out of version control. The contact form stores submissions; it does
-not send email. For a deployed portfolio, mount a persistent private volume and
-set `PORTFOLIO_DB_PATH` to its absolute path. Back up the database securely.
+The app uses `data/portfolio.db` by default and creates it on startup. Database files and `.env` files are ignored by Git. Contact submissions are saved to SQLite; the contact form does not send email.
 
-Set `GITHUB_USERNAME` to the public GitHub account used by `/api/github`.
+Useful environment variables:
 
-## Content
+| Variable | Purpose |
+| --- | --- |
+| `GITHUB_USERNAME` | Public profile used by the GitHub repositories API route |
+| `PORTFOLIO_DB_PATH` | Optional absolute path for the SQLite database |
+| `NOTES_ADMIN_PASSWORD` | Optional notes administrator password |
+| `NOTES_SESSION_SECRET` | Optional secret used to sign notes administrator sessions; use a long random value in production |
+| `NOTES_UPLOADS_DIR` | Optional persistent directory for notes image uploads |
 
-- Edit identity, navigation, and repository links in `src/config/site.ts`.
-- Update the sample project data in `src/data/projects.ts`.
-- Add Markdown or MDX field notes under `src/content/notes/`.
-- The depth study uses `public/images/study-photo.jpg` by pixellaphoto
-  ([source](https://www.flickr.com/photos/137643065@N06/23697457474)), marked
-  CC0 1.0 ([license](https://creativecommons.org/publicdomain/zero/1.0/)).
-  `public/images/study-photo-depth.svg` is a hand-authored, image-aligned
-  grayscale depth approximation for the local parallax effect.
-- Review `public/resume.txt` and `/resume/` before sharing; education details are
-  intentionally not invented.
-- Replace the sample project descriptions with verified project details.
+Keep production secrets and database files out of version control. Use persistent storage for the SQLite database and uploads when deploying.
 
-## Commands
+## Checks and production
 
 ```powershell
 npm run check
@@ -46,18 +55,24 @@ npm run build
 npm run preview
 ```
 
-Production runs as a Node server with `npm start`. The lab is optional: Rapier
-and Three.js hydrate only when visible, and the camera flow downloads its local
-MediaPipe model only after the visitor explicitly enables camera mode.
+Run the production server with `npm start`. The Node adapter is configured in `astro.config.mjs`.
 
-## Privacy and deployment
+## Content and configuration
 
-- Contact submissions are stored in the private SQLite database.
-- The computer-vision demo asks for camera permission only after a click. Frames
-  are processed in the browser and are not uploaded.
-- `/api/github` proxies one configured public profile, validates the username,
-  and caches results briefly.
-- Rate limiting is in-memory and per server process. Use a shared edge limiter
-  if running multiple server instances.
-- Configure HTTPS before enabling camera access in production; browsers restrict
-  camera access to secure contexts.
+- Update name, navigation, and profile links in `src/config/site.ts`.
+- Edit project data in `src/data/projects.ts` and project pages under `src/pages/projects/`.
+- Add long-form notes under `src/content/notes/`.
+- API handlers live under `src/pages/api/`.
+- Review résumé content before publishing; do not add unverified personal details.
+
+## Deployment
+
+Deploy this project to a host that runs the built Node server and supports persistent storage. The contact form, notes feed, and API routes require a server runtime.
+
+GitHub Pages is a static file host and cannot run this project's Astro Node server, SQLite database, or server API routes. Publishing the current app to Pages would leave those features unavailable. Keep the Node deployment for a complete site, or create a separate static edition before switching the production host to GitHub Pages.
+
+## Privacy
+
+- Contact messages and interactive notes are stored in SQLite.
+- Camera access is optional and begins only after the visitor enables it; camera frames are processed in the browser.
+- `/api/github` reads a configured public GitHub profile and caches the response briefly.
