@@ -2,6 +2,8 @@
 
 Astro portfolio for projects, notes, interactive experiments, and contact. The site combines server-rendered pages with React and Three.js experiences.
 
+**Live website:** [https://riyaan-portfolio.vercel.app](https://riyaan-portfolio.vercel.app)
+
 ## Stack
 
 - Astro 7 with the Node standalone adapter
@@ -67,7 +69,9 @@ Run the production server with `npm start`. The Node adapter is configured in `a
 
 ## Deployment
 
-Deploy this project to a host that runs the built Node server and supports persistent storage. The contact form, notes feed, and API routes require a server runtime.
+The live site is deployed at [riyaan-portfolio.vercel.app](https://riyaan-portfolio.vercel.app). Vercel production follows the `vercel-deploy` branch. This `main` branch preserves the original Node-adapter website as a rollback point. Push website changes to `vercel-deploy`; to roll back, choose a previous Ready deployment in Vercel or switch Production branch tracking to `main`.
+
+This original branch runs the Node server and uses local SQLite. The production deployment on `vercel-deploy` uses Turso Cloud and Vercel Blob for persistent storage. Keep production secrets and database files out of version control.
 
 GitHub Pages is a static file host and cannot run this project's Astro Node server, SQLite database, or server API routes. Publishing the current app to Pages would leave those features unavailable. Keep the Node deployment for a complete site, or create a separate static edition before switching the production host to GitHub Pages.
 
