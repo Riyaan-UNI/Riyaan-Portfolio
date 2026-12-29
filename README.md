@@ -71,7 +71,7 @@ npm run preview
 
 ## Deployment
 
-The production branch for the Vercel deployment is `vercel-deploy`. Connect the repository to Vercel, add the Turso Cloud integration and a Vercel Blob store, and set `NOTES_SESSION_SECRET` to a long random value. The Turso integration supplies `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`; the Blob store supplies `BLOB_READ_WRITE_TOKEN`. Also set `GITHUB_USERNAME` if the repository API should use a different public profile.
+The Vercel project deploys `vercel-deploy` to production. The `main` branch remains the original website as a rollback point. Connect the repository to Vercel, add the Turso Cloud integration and a Vercel Blob store, and set `NOTES_SESSION_SECRET` to a long random value. The Turso integration supplies `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`; the Blob store supplies `BLOB_READ_WRITE_TOKEN`. Also set `GITHUB_USERNAME` if the repository API should use a different public profile.
 
 The Turso schema is created automatically the first time the database is used. The contact form and live notes feed require the Turso integration. Note images are stored in Vercel Blob; local development keeps using a SQLite file and the local upload directory.
 
