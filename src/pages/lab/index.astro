@@ -1,14 +1,12 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import DepthPhotoCard from "../../components/DepthPhotoCard";
-import PhysicsStage from "../../components/PhysicsStage";
 import VisionPortal from "../../components/VisionPortal";
 import KineticHourglass from "../../components/KineticHourglass";
 ---
 
 <BaseLayout
   title="Lab — P M Riyaan"
-  description="Optional, isolated physics, hourglass, and computer-vision experiments."
+  description="Two optional experiments: a kinetic hourglass and an ASCII portal."
 >
   <section class="studio-shell studio-route-intro">
     <p class="signal-eyebrow">
@@ -17,21 +15,26 @@ import KineticHourglass from "../../components/KineticHourglass";
     </p>
     <h1 class="studio-route-title">The laws are real. The buttons are <em>negotiable</em>.</h1>
     <p class="studio-route-lede">
-      Four isolated experiments: a Kinetic Hourglass, a depth-map photo shader,
-      rigid-body physics, and a camera portal that stays asleep until you ask.
+      Two isolated experiments: a Kinetic Hourglass and an ASCII portal that works with a pointer or optional camera input.
     </p>
   </section>
 
   <section class="studio-shell studio-route-content">
+    <div class="studio-lab-card studio-lab-card--feature">
+      <div class="studio-lab-replay">
+        <div>
+          <p class="signal-eyebrow">EX_03 · Ballistics &amp; Shatter</p>
+          <h2 class="studio-lab-replay__title">Projectile Motion Intro</h2>
+          <p class="studio-lab-replay__desc">
+            Play the 3D catapult, air-drag simulation, glass impact, and rainbow reveal on demand.
+          </p>
+        </div>
+        <a class="studio-btn studio-btn--primary" href="/?replay=projectile">Replay intro ↺</a>
+      </div>
+    </div>
     <div class="studio-lab-grid">
       <div class="studio-lab-card">
         <KineticHourglass client:visible />
-      </div>
-      <div class="studio-lab-card">
-        <DepthPhotoCard client:visible />
-      </div>
-      <div class="studio-lab-card">
-        <PhysicsStage client:visible />
       </div>
       <div class="studio-lab-card">
         <VisionPortal client:visible />

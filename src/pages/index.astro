@@ -1,16 +1,20 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ProjectileIntro from "../components/ProjectileIntro";
+import SignalExperience from "../components/SignalExperience";
 import ShowcaseWork from "../components/ShowcaseWork";
 import GitHubRepos from "../components/GitHubRepos";
 import { projects } from "../data/projects";
 ---
 
 <BaseLayout>
-  <!-- Task 1: Theme-locked pixelated Three.js Projectile Stage -->
+  <!-- Theme-locked pixelated Projectile Motion loading screen (fades cleanly to reveal particle hero) -->
   <ProjectileIntro client:load />
 
-  <!-- Act III: Actual Shipped Work -->
+  <!-- Original glowing Three.js particle torus-knot hero -->
+  <SignalExperience client:load />
+
+  <!-- Shipped Work Showcase -->
   <section class="studio-shell work-section" id="work" aria-labelledby="work-title">
     <div class="work-header">
       <div>
@@ -42,7 +46,7 @@ import { projects } from "../data/projects";
     </div>
   </section>
 
-  <!-- Act IV: Playable Closing & Open Door -->
+  <!-- Closing Door -->
   <section class="studio-shell open-door" aria-labelledby="open-door-title">
     <p class="eyebrow">Next Stop</p>
     <h2 id="open-door-title">Want to test the <em>physics</em> or talk?</h2>

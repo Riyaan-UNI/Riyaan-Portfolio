@@ -3,6 +3,7 @@ import { site } from "../config/site";
 import "../styles/global.css";
 import "../styles/projects.css";
 import "../styles/studio.css";
+import "../styles/responsive.css";
 import CommandPalette from "../components/CommandPalette";
 import DevToolsKit from "../components/DevToolsKit";
 
@@ -22,7 +23,7 @@ if (status) Astro.response.status = status;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="system" data-mode="playful">
+<html lang="en" data-theme="dark" data-mode="playful">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -66,7 +67,26 @@ if (status) Astro.response.status = status;
             <path d="M8 23V9h5.5a3.75 3.75 0 0 1 0 7.5H8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
             <path d="M18.5 23V9H23a3.25 3.25 0 0 1 0 6.5h-4.5m3 0L25 23" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span>{site.name}</span>
+          <svg
+            class="brand-signature"
+            viewBox="0 0 214 46"
+            fill="none"
+            aria-hidden="true"
+          >
+            {/* P */}
+            <path d="M 10 34 C 11.5 24 13.5 13 15.5 8.5 C 22.5 7 29.5 9.5 28.5 16 C 27.5 21 20.5 23 12.5 22" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            {/* M */}
+            <path d="M 35 32.5 C 37.5 22 39.5 14 42.5 10 C 44.5 16 45.5 24 47.5 28 C 50.5 20 53.5 13 56.5 10 C 57.5 18 58.5 26 60.5 31.5" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+            {/* R */}
+            <path d="M 74 34 C 76 23 78 13 80 8.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M 76.5 11.5 C 84.5 6.5 95.5 8.5 94.5 15 C 93.5 20.5 84.5 23 77.5 22 C 83.5 24.5 89.5 29.5 95.5 32 C 98.5 33 102 31 105.5 26.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            {/* iyaan */}
+            <path d="M 105.5 26.5 C 107.2 23.5 108.4 20.8 109.2 20 C 108.2 25 107.2 29.2 110 31 C 112.2 31 115 28 117 24.5 C 118.4 22 119.3 20.4 120 20 C 119 25 119.2 30 122 30 C 125 30 128 24 130 20 C 128 27 125 37.5 120 40.5 C 116 42.5 114 39.5 117 35.5 C 120.8 31.5 128 29 135 25 C 138 20.5 144 19.2 147 21 C 144 19 137 22 137 27 C 137 31 142 31 146 26 C 147.2 24 147.8 22 148 20 C 147 25 146.2 29 149 31 C 151.2 31 154 28 156 25 C 159 20.5 165 19.2 168 21 C 165 19 158 22 158 27 C 158 31 163 31 167 26 C 168.2 24 168.8 22 169 20 C 168 25 167.2 29 170 31 C 172.2 31 175 28 177 25 C 178.2 22.8 179.1 20.8 180 20 C 179 24 178.2 29 178.2 30 C 180.2 24 185 19 189 20 C 192 21 190.2 28 192 30 C 194 31 199 28 204 25" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" />
+            {/* dot for i */}
+            <circle cx="111.5" cy="14" r="1.35" fill="currentColor" />
+            {/* minimalist signature flourish clearing y descender */}
+            <path d="M 131 36.2 Q 168 33.4 205 35.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.48" class="brand-signature__flourish" />
+          </svg>
         </a>
         <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
           <nav class="nav-links" aria-label="Main navigation">
@@ -108,19 +128,15 @@ if (status) Astro.response.status = status;
     <script>
       import { initTabChoreography } from "../scripts/tabChoreography";
 
-      // Theme toggle (persists in localStorage)
+      // Theme toggle (defaults to dark, persists explicit choice in localStorage)
       const themeBtn = document.querySelector<HTMLButtonElement>("#theme-toggle");
       const updateThemeLabel = () => {
         if (!themeBtn) return;
-        const current = document.documentElement.dataset.theme;
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        const isDark = current === "dark" || (current !== "light" && prefersDark);
+        const isDark = document.documentElement.dataset.theme !== "light";
         themeBtn.textContent = isDark ? "Light" : "Dark";
       };
       themeBtn?.addEventListener("click", () => {
-        const current = document.documentElement.dataset.theme;
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        const isDark = current === "dark" || (current !== "light" && prefersDark);
+        const isDark = document.documentElement.dataset.theme !== "light";
         const next = isDark ? "light" : "dark";
         document.documentElement.dataset.theme = next;
         try { localStorage.setItem("folio_theme", next); } catch {}

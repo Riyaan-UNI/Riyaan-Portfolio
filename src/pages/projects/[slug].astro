@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ProjectArtwork from "../../components/ProjectArtwork.astro";
+import ProjectTimeMachine from "../../components/ProjectTimeMachine";
 import { projects } from "../../data/projects";
 
 const project = projects.find(({ slug }) => slug === Astro.params.slug);
@@ -30,6 +31,7 @@ if (!project) Astro.response.status = 404;
       <div class="project-detail__art">
         <ProjectArtwork kind={project.color} />
       </div>
+      {project.slug === "harbour" && <ProjectTimeMachine client:visible project={project} />}
       <div class="detail-layout">
         <div class="content-prose project-detail__story">
           <p class="project-detail__summary">{project.summary}</p>

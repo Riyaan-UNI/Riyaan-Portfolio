@@ -87,7 +87,7 @@ export default function CommandPalette() {
       { id: "harbour", group: "Case Studies", label: "02 · Harbour (HK Arrival App)", hint: "Express", action: go("/projects/harbour/") },
       { id: "theme", group: "Actions", label: "Toggle light / dark theme", hint: "UI", action: toggleTheme },
       { id: "mode", group: "Actions", label: "Toggle Playful / Professional copy", hint: "Copy", action: toggleMode },
-      { id: "replay", group: "Actions", label: "Replay Kinetic Hourglass intro", hint: "Physics", action: replayIntro },
+      { id: "replay", group: "Actions", label: "Replay particle hero intro", hint: "WebGL", action: replayIntro },
       { id: "logo", group: "Actions", label: "Copy PR monogram SVG to clipboard", hint: "SVG", action: copyLogo },
       {
         id: "xray",
@@ -165,7 +165,7 @@ export default function CommandPalette() {
     }
   }, [open]);
 
-  if (!open) return null;
+  if (!open) return <React.Fragment />;
 
   return (
     <div

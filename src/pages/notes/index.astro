@@ -1,31 +1,62 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import NotesFeed from "../../components/NotesFeed";
+import { listNotesPosts } from "../../db/repository";
+import {
+  getVoterId,
+  isAdminConfigured,
+  isAdminRequest,
+  needsAdminSetup,
+} from "../../server/auth";
 
-const notes = (await getCollection("notes")).sort(
+export const prerender = false;
+
+const voterId = getVoterId(Astro.cookies);
+const initialPosts = listNotesPosts(100, voterId);
+const initialIsAdmin = isAdminRequest(Astro.cookies);
+const initialAuthConfigured = isAdminConfigured();
+const initialNeedsSetup = needsAdminSetup();
+const essays = (await getCollection("notes")).sort(
   (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf(),
 );
 ---
 
-<BaseLayout title="Notes — Riyaan" description="Short field notes on software craft, interfaces, and useful defaults.">
-  <section class="page-shell route-intro">
-    <p class="eyebrow">A notebook with working links</p>
-    <h1 class="page-heading">Field notes.</h1>
-    <p class="lede">A small editorial shelf for things learned while making software.</p>
+<BaseLayout title="Notes — P M Riyaan" description="Live stream of short devlogs, experiments, and essays backed by SQLite.">
+  <section class="page-shell studio-route-intro">
+    <p class="eyebrow">Live stream · SQLite backed</p>
+    <h1 class="studio-route-title">Field <em>notes.</em></h1>
+    <p class="studio-route-lede">
+      Short devlogs, ships, screenshots, and threaded discussions. Posting and deleting require your private admin password; reading, likes, and replies are open to everyone.
+    </p>
   </section>
-  <section class="page-shell route-content">
-    <div class="notes-list">
-      {notes.map((note) => (
-        <article class="note-row">
-          <time class="mono" datetime={note.data.publishedAt.toISOString()}>
-            {note.data.publishedAt.toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" })}
-          </time>
-          <div>
-            <h2><a href={`/notes/${note.id}/`}>{note.data.title}</a></h2>
-            <p>{note.data.description}</p>
-          </div>
-        </article>
-      ))}
-    </div>
+
+  <section class="page-shell studio-route-content">
+    <NotesFeed
+      client:load
+      initialPosts={initialPosts}
+      initialIsAdmin={initialIsAdmin}
+      initialAuthConfigured={initialAuthConfigured}
+      initialNeedsSetup={initialNeedsSetup}
+    />
+
+    {essays.length > 0 && (
+      <div class="notes-essays">
+        <p class="eyebrow">Long-form essays</p>
+        <div class="notes-list">
+          {essays.map((note) => (
+            <article class="note-row">
+              <time class="mono" datetime={note.data.publishedAt.toISOString()}>
+                {note.data.publishedAt.toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" })}
+              </time>
+              <div>
+                <h2><a href={`/notes/${note.id}/`}>{note.data.title}</a></h2>
+                <p>{note.data.description}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    )}
   </section>
 </BaseLayout>

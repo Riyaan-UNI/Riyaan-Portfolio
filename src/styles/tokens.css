@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
-  --surface: #f7f5f2;
-  --surface-raised: #fffefa;
-  --surface-muted: #eae6df;
-  --ink: #1a1a1a;
-  --ink-soft: #5c5852;
-  --ink-faint: #6f6a62;
-  --line: #d7d1c8;
-  --accent: #1d4ed8;
-  --accent-soft: #e7edff;
-  --signal: #1d4ed8;
-  --paper: #f7f5f2;
-  --moss: #315a3b;
-  --ember: #94461f;
+  color-scheme: dark;
+  --surface: #08090a;
+  --surface-raised: #111315;
+  --surface-muted: #1a1d20;
+  --ink: #f7f8f8;
+  --ink-soft: #c1c5ca;
+  --ink-faint: #8a8f98;
+  --line: #2a2e33;
+  --accent: #828fff;
+  --accent-soft: #1d223d;
+  --signal: #828fff;
+  --paper: #08090a;
+  --moss: #b6d6ad;
+  --ember: #f0b18c;
   --lemon: #f0d95c;
   --lab-background: #17231a;
   --lab-foreground: #91aa83;
@@ -33,44 +33,23 @@
   --section-space: clamp(4rem, 8vw, 7.5rem);
 }
 
-/* Explicit dark mode works regardless of OS color scheme */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --surface: #08090a;
-  --surface-raised: #111315;
-  --surface-muted: #1a1d20;
-  --ink: #f7f8f8;
-  --ink-soft: #c1c5ca;
-  --ink-faint: #8a8f98;
-  --line: #2a2e33;
-  --accent: #828fff;
-  --accent-soft: #1d223d;
-  --signal: #828fff;
-  --paper: #08090a;
-  --moss: #b6d6ad;
-  --ember: #f0b18c;
+/* Explicit light mode override */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface: #f7f5f2;
+  --surface-raised: #fffefa;
+  --surface-muted: #eae6df;
+  --ink: #1a1a1a;
+  --ink-soft: #5c5852;
+  --ink-faint: #6f6a62;
+  --line: #d7d1c8;
+  --accent: #1d4ed8;
+  --accent-soft: #e7edff;
+  --signal: #1d4ed8;
+  --paper: #f7f5f2;
+  --moss: #315a3b;
+  --ember: #94461f;
   --lemon: #f0d95c;
-}
-
-/* Follow OS preference only when user hasn't forced light/dark */
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] {
-    color-scheme: dark;
-    --surface: #08090a;
-    --surface-raised: #111315;
-    --surface-muted: #1a1d20;
-    --ink: #f7f8f8;
-    --ink-soft: #c1c5ca;
-    --ink-faint: #8a8f98;
-    --line: #2a2e33;
-    --accent: #828fff;
-    --accent-soft: #1d223d;
-    --signal: #828fff;
-    --paper: #08090a;
-    --moss: #b6d6ad;
-    --ember: #f0b18c;
-    --lemon: #f0d95c;
-  }
 }
 
 /* Subtle utility styles for header/footer toggle pills */

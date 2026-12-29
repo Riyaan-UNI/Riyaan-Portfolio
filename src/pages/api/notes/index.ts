@@ -1,0 +1,124 @@
+import { randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { APIRoute } from "astro";
+import { z } from "zod";
+import { createNotePost, listNotesPosts } from "../../../db/repository";
+import { getVoterId, requireAdmin } from "../../../server/auth";
+import {
+  checkSameOrigin,
+  jsonResponse,
+  readJsonBody,
+  takeRateLimit,
+} from "../../../server/api";
+
+export const prerender = false;
+
+const ALLOWED_TAGS = ["devlog", "ship", "thought", "lab"] as const;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const UPLOADS_DIR = resolve(process.env.NOTES_UPLOADS_DIR ?? "data/notes-uploads");
+
+const EXT_BY_MIME: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+const createNoteSchema = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(1, "Write something before posting.")
+    .max(600, "Keep posts under 600 characters."),
+  author: z.string().trim().min(1).max(60).optional(),
+  handle: z.string().trim().min(1).max(32).optional(),
+  tag: z.enum(ALLOWED_TAGS).nullable().optional(),
+});
+
+async function saveUploadedImage(file: File): Promise<string> {
+  const ext = EXT_BY_MIME[file.type];
+  if (!ext) {
+    throw new TypeError("Only PNG, JPEG, WebP, or GIF images are allowed.");
+  }
+  if (file.size === 0 || file.size > MAX_IMAGE_BYTES) {
+    throw new RangeError("Image must be 4 MB or smaller.");
+  }
+
+  mkdirSync(UPLOADS_DIR, { recursive: true });
+  const filename = `${randomUUID()}.${ext}`;
+  const fullPath = resolve(UPLOADS_DIR, filename);
+  const buffer = Buffer.from(await file.arrayBuffer());
+  writeFileSync(fullPath, buffer);
+  return `/api/notes/uploads/${filename}`;
+}
+
+export const GET: APIRoute = async (context) => {
+  const voterId = getVoterId(context.cookies);
+  const posts = listNotesPosts(100, voterId);
+  return jsonResponse({ posts }, 200, { "Cache-Control": "no-store" });
+};
+
+export const POST: APIRoute = async (context) => {
+  const originError = checkSameOrigin(context);
+  if (originError) return originError;
+
+  const authError = requireAdmin(context);
+  if (authError) return authError;
+
+  const rateError = takeRateLimit(context, "notes_post", 30, 10 * 60_000);
+  if (rateError) return rateError;
+
+  const contentType = context.request.headers.get("content-type") ?? "";
+  let rawFields: Record<string, unknown>;
+  let imageUrl: string | null = null;
+
+  if (contentType.includes("multipart/form-data")) {
+    let formData: FormData;
+    try {
+      formData = await context.request.formData();
+    } catch {
+      return jsonResponse({ error: "Invalid multipart form data." }, 400);
+    }
+
+    const rawTag = String(formData.get("tag") ?? "").trim();
+    const rawAuthor = String(formData.get("author") ?? "").trim();
+    const rawHandle = String(formData.get("handle") ?? "").trim();
+    rawFields = {
+      content: String(formData.get("content") ?? ""),
+      author: rawAuthor || undefined,
+      handle: rawHandle || undefined,
+      tag: rawTag || null,
+    };
+
+    const imageEntry = formData.get("image");
+    if (imageEntry instanceof File && imageEntry.size > 0) {
+      try {
+        imageUrl = await saveUploadedImage(imageEntry);
+      } catch (error) {
+        const status = error instanceof RangeError ? 413 : 415;
+        const message = error instanceof Error ? error.message : "Image upload failed.";
+        return jsonResponse({ error: message }, status);
+      }
+    }
+  } else {
+    let body: unknown;
+    try {
+      body = await readJsonBody(context.request);
+    } catch (error) {
+      const status = error instanceof RangeError ? 413 : 400;
+      const message = error instanceof Error ? error.message : "Invalid JSON payload.";
+      return jsonResponse({ error: message }, status);
+    }
+    rawFields = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  }
+
+  const parsed = createNoteSchema.safeParse(rawFields);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message ?? "Check your note and try again.";
+    return jsonResponse({ error: firstIssue }, 422);
+  }
+
+  const post = createNotePost({ ...parsed.data, imageUrl });
+  return jsonResponse({ post }, 201);
+};
