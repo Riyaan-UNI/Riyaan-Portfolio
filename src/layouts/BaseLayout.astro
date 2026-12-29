@@ -1,0 +1,178 @@
+---
+import { site } from "../config/site";
+import "../styles/global.css";
+import "../styles/projects.css";
+import "../styles/studio.css";
+import CommandPalette from "../components/CommandPalette";
+import DevToolsKit from "../components/DevToolsKit";
+
+interface Props {
+  title?: string;
+  description?: string;
+  status?: number;
+}
+
+const {
+  title = site.title,
+  description = site.description,
+  status,
+} = Astro.props;
+const path = Astro.url.pathname;
+if (status) Astro.response.status = status;
+---
+
+<!doctype html>
+<html lang="en" data-theme="system" data-mode="playful">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F2" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090A" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href="/fonts/geist-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <title>{title}</title>
+    <script is:inline>
+      try {
+        const savedTheme = localStorage.getItem("folio_theme");
+        if (savedTheme === "light" || savedTheme === "dark") {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+        const savedMode = localStorage.getItem("folio_mode");
+        if (savedMode === "professional" || savedMode === "playful") {
+          document.documentElement.dataset.mode = savedMode;
+        }
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <div class="page-shell site-nav">
+        <a class="brand-lockup" href="/" aria-label={`${site.name} home`} id="brand-lockup" title="Right-click to copy PR monogram SVG">
+          <svg
+            class="brand-mark-svg"
+            width="28"
+            height="28"
+            viewBox="0 0 32 32"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect width="32" height="32" rx="7" fill="currentColor" opacity="0.1" />
+            <path d="M8 23V9h5.5a3.75 3.75 0 0 1 0 7.5H8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M18.5 23V9H23a3.25 3.25 0 0 1 0 6.5h-4.5m3 0L25 23" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>{site.name}</span>
+        </a>
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          <nav class="nav-links" aria-label="Main navigation">
+            {site.nav.map((item) => (
+              <a
+                href={item.href}
+                aria-current={path === item.href || (item.href !== "/" && path.startsWith(item.href)) ? "page" : undefined}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+          <button type="button" class="mode-toggle" id="cmd-trigger" aria-label="Open command palette">
+            ⌘K
+          </button>
+          <button type="button" class="mode-toggle" id="theme-toggle" aria-label="Toggle light or dark theme">
+            Theme
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main-content" class="site-transition">
+      <slot />
+    </main>
+    <footer class="page-shell site-footer">
+      <p data-playful="Built with Astro, stubbornness, and zero semicolons harmed." data-pro="Built with Astro, TypeScript, and modern web standards.">
+        Built with Astro, stubbornness, and zero semicolons harmed.
+      </p>
+      <div class="site-footer__links" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <a href="/resume/">Print résumé</a>
+        <a href={site.github} target="_blank" rel="me noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        <button type="button" class="mode-toggle" id="pro-mode-toggle" aria-pressed="false">
+          Professional Mode
+        </button>
+      </div>
+      <p class="mono">© {new Date().getFullYear()} {site.name}</p>
+    </footer>
+
+    <script>
+      import { initTabChoreography } from "../scripts/tabChoreography";
+
+      // Theme toggle (persists in localStorage)
+      const themeBtn = document.querySelector<HTMLButtonElement>("#theme-toggle");
+      const updateThemeLabel = () => {
+        if (!themeBtn) return;
+        const current = document.documentElement.dataset.theme;
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const isDark = current === "dark" || (current !== "light" && prefersDark);
+        themeBtn.textContent = isDark ? "Light" : "Dark";
+      };
+      themeBtn?.addEventListener("click", () => {
+        const current = document.documentElement.dataset.theme;
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const isDark = current === "dark" || (current !== "light" && prefersDark);
+        const next = isDark ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem("folio_theme", next); } catch {}
+        updateThemeLabel();
+      });
+      updateThemeLabel();
+
+      // Professional Mode toggle (swaps witty microcopy <-> formal prose)
+      const proBtn = document.querySelector<HTMLButtonElement>("#pro-mode-toggle");
+      const applyMode = () => {
+        const isPro = document.documentElement.dataset.mode === "professional";
+        document.querySelectorAll<HTMLElement>("[data-playful][data-pro]").forEach((el) => {
+          const text = isPro ? el.dataset.pro : el.dataset.playful;
+          if (text) el.textContent = text;
+        });
+        if (proBtn) {
+          proBtn.setAttribute("aria-pressed", String(isPro));
+          proBtn.textContent = isPro ? "Playful Mode" : "Professional Mode";
+        }
+      };
+      proBtn?.addEventListener("click", () => {
+        const isPro = document.documentElement.dataset.mode === "professional";
+        const next = isPro ? "playful" : "professional";
+        document.documentElement.dataset.mode = next;
+        try { localStorage.setItem("folio_mode", next); } catch {}
+        applyMode();
+      });
+      applyMode();
+
+      // Right-click brand mark to copy inline SVG
+      const brand = document.querySelector<HTMLElement>("#brand-lockup");
+      brand?.addEventListener("contextmenu", async (event) => {
+        const svg = brand.querySelector("svg");
+        if (!svg || !navigator.clipboard) return;
+        event.preventDefault();
+        try {
+          await navigator.clipboard.writeText(svg.outerHTML);
+          const original = brand.title;
+          brand.title = "Copied PR monogram SVG!";
+          window.setTimeout(() => { brand.title = original; }, 1600);
+        } catch {}
+      });
+
+      // Dynamic favicon scroll-progress ring & away-tab title
+      initTabChoreography();
+
+      // Command palette button trigger
+      document.querySelector("#cmd-trigger")?.addEventListener("click", () => {
+        window.dispatchEvent(new CustomEvent("cmd:open"));
+      });
+    </script>
+    <CommandPalette client:idle />
+    <DevToolsKit client:idle />
+  </body>
+</html>

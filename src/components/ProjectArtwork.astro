@@ -1,0 +1,49 @@
+---
+import type { ProjectColor } from "../data/projects";
+
+interface Props {
+  kind: ProjectColor;
+}
+
+const { kind } = Astro.props;
+---
+
+<div class:list={["project-art", `project-art--${kind}`]} aria-hidden="true">
+  {kind === "harbour" ? (
+    <>
+      <img
+        src="/images/harbour-arrival.webp"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+      <span class="project-art__label">A softer landing · Harbour</span>
+    </>
+  ) : (
+    <div class="quantum-folio">
+      <div class="quantum-folio__top">
+        <span>INTAKE / 03</span>
+        <span>FIELD JOURNAL</span>
+      </div>
+      <div class="quantum-folio__orbit">
+        <svg viewBox="0 0 220 180" fill="none">
+          <ellipse cx="110" cy="90" rx="91" ry="38" stroke="currentColor" stroke-width="1.5" transform="rotate(-27 110 90)" />
+          <ellipse cx="110" cy="90" rx="91" ry="38" stroke="currentColor" stroke-width="1.5" transform="rotate(27 110 90)" />
+          <circle cx="110" cy="90" r="13" fill="var(--signal)" />
+          <circle cx="40" cy="57" r="5" fill="currentColor" />
+          <circle cx="178" cy="126" r="5" fill="currentColor" />
+        </svg>
+        <p>Unfiled<br /><em>phenomena</em></p>
+      </div>
+      <div class="quantum-folio__cases">
+        <span><b>01</b> Measurement</span>
+        <span><b>02</b> Entanglement</span>
+        <span><b>03</b> No-cloning</span>
+      </div>
+      <div class="quantum-folio__bottom">
+        <span>QUESTIONS WELCOME</span>
+        <span>Q / BUREAU</span>
+      </div>
+    </div>
+  )}
+</div>

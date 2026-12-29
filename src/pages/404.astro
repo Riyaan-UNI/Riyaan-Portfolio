@@ -1,0 +1,35 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Gravity404 from "../components/Gravity404";
+
+const requestedPath = Astro.url.pathname;
+---
+
+<BaseLayout
+  title="404 — This room is not built yet"
+  description="The requested page is not here. Return to the portfolio index."
+  status={404}
+>
+  <section class="studio-shell studio-error-room" aria-labelledby="error-title">
+    <div class="studio-error-copy">
+      <p class="signal-eyebrow">
+        <span class="signal-pulse" aria-hidden="true"></span>
+        PANIC: route not mounted · sector 0x404
+      </p>
+      <h1 class="studio-route-title" id="error-title">This room <em>wandered off</em>.</h1>
+      <p class="studio-route-lede">
+        The requested path <code>{requestedPath}</code> isn’t here yet.
+        No furniture, no map—just one very sturdy exit.
+      </p>
+      <div class="signal-actions">
+        <a class="studio-btn studio-btn--primary" href="/">← Return home</a>
+        <a class="studio-btn" href="/projects/">Projects</a>
+        <a class="studio-btn" href="/lab/">3D Lab</a>
+        <a class="studio-btn studio-btn--ghost" href="/contact/">Contact</a>
+      </div>
+    </div>
+    <div class="studio-lab-card">
+      <Gravity404 client:load />
+    </div>
+  </section>
+</BaseLayout>

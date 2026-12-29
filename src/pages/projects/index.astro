@@ -1,0 +1,38 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ShowcaseWork from "../../components/ShowcaseWork";
+import GitHubRepos from "../../components/GitHubRepos";
+import { projects } from "../../data/projects";
+---
+
+<BaseLayout
+  title="Projects — P M Riyaan"
+  description="Featured projects and live GitHub repositories by P M Riyaan."
+>
+  <section class="studio-shell studio-route-intro">
+    <p class="signal-eyebrow">
+      <span class="signal-pulse" aria-hidden="true"></span>
+      Selected Work · Featured + Live GitHub
+    </p>
+    <h1 class="studio-route-title">Two doors into <em>complicated</em> places.</h1>
+    <p class="studio-route-lede">
+      Featured builds below, followed automatically by everything else currently live on GitHub.
+    </p>
+  </section>
+
+  <section class="studio-shell studio-route-content" aria-labelledby="project-index-title">
+    <h2 class="visually-hidden" id="project-index-title">Shipped projects</h2>
+    <ShowcaseWork client:visible projects={projects} />
+
+    <div class="studio-gh-section" aria-labelledby="more-github-title">
+      <div class="work-header">
+        <div>
+          <p class="eyebrow">Live from GitHub API</p>
+          <h2 id="more-github-title">More repositories</h2>
+        </div>
+        <p>Pulled directly from your public profile via <code>/api/github</code>.</p>
+      </div>
+      <GitHubRepos client:visible />
+    </div>
+  </section>
+</BaseLayout>

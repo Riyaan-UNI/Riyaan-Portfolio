@@ -1,0 +1,117 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { projects } from "../data/projects";
+---
+
+<BaseLayout title="Resume — Riyaan" description="A print-friendly portfolio summary for Riyaan, computer science student.">
+  <section class="page-shell route-intro resume-sheet">
+    <div class="resume-heading">
+      <div>
+        <p class="eyebrow">A useful little document · print-ready</p>
+        <h1 class="page-heading">Riyaan</h1>
+        <p class="lede">Computer science student · software builder</p>
+      </div>
+      <button class="button-link resume-print" type="button" id="print-resume">Print / Save PDF</button>
+    </div>
+
+    <div class="resume-section">
+      <h2>Profile</h2>
+      <p class="content-prose">
+        I build small software experiments around humane interfaces, useful
+        defaults, and the interesting edge cases where a program starts having
+        opinions.
+      </p>
+    </div>
+    <div class="resume-section">
+      <h2>Selected work</h2>
+      <ul class="resume-projects">
+        {projects.map((project) => (
+          <li>
+            <a href={`/projects/${project.slug}/`}><strong>{project.title}</strong></a>
+            <span>{project.subtitle}</span>
+            <span class="mono">{project.stack.join(" · ")}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="resume-section">
+      <h2>Education & links</h2>
+      <p class="content-prose">
+        Computer Science studies · add your institution, expected graduation,
+        and coursework here before sharing this page as a final résumé.
+      </p>
+      <p><a href="https://github.com/Riyaan-UNI" rel="me">github.com/Riyaan-UNI</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  document.querySelector<HTMLButtonElement>("#print-resume")?.addEventListener("click", () => {
+    window.print();
+  });
+</script>
+
+<style>
+  .resume-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .resume-section {
+    display: grid;
+    grid-template-columns: minmax(8rem, 0.3fr) minmax(0, 1fr);
+    gap: 1rem 2rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .resume-section h2 {
+    margin: 0;
+    font-size: var(--text-h3);
+  }
+
+  .resume-section > p {
+    margin-top: 0;
+  }
+
+  .resume-projects {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .resume-projects li {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .resume-projects span {
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 600px) {
+    .resume-section {
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+  }
+
+  @media print {
+    .site-header,
+    .site-footer,
+    .skip-link,
+    .resume-print {
+      display: none !important;
+    }
+
+    .resume-sheet {
+      width: 100%;
+      padding: 0;
+    }
+  }
+</style>

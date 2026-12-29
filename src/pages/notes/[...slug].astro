@@ -1,0 +1,33 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const notes = await getCollection("notes");
+const note = notes.find(({ id }) => id === Astro.params.slug);
+if (!note) Astro.response.status = 404;
+const rendered = note ? await render(note) : undefined;
+---
+
+<BaseLayout
+  title={note ? `${note.data.title} — Riyaan` : "Note not found — Riyaan"}
+  description={note?.data.description ?? "This note has not been written here."}
+>
+  {note && rendered ? (
+    <article class="page-shell route-content">
+      <header class="route-intro">
+        <a class="eyebrow" href="/notes/">← All field notes</a>
+        <h1 class="page-heading">{note.data.title}</h1>
+        <p class="lede">{note.data.description}</p>
+        <p class="mono">{note.data.publishedAt.toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric" })}</p>
+      </header>
+      <div class="content-prose">
+        <rendered.Content />
+      </div>
+    </article>
+  ) : (
+    <section class="page-shell route-content route-intro">
+      <h1 class="page-heading">This note is still a blank page.</h1>
+      <a class="button-link" href="/notes/">Return to notes</a>
+    </section>
+  )}
+</BaseLayout>

@@ -1,0 +1,41 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DepthPhotoCard from "../../components/DepthPhotoCard";
+import PhysicsStage from "../../components/PhysicsStage";
+import VisionPortal from "../../components/VisionPortal";
+import KineticHourglass from "../../components/KineticHourglass";
+---
+
+<BaseLayout
+  title="Lab — P M Riyaan"
+  description="Optional, isolated physics, hourglass, and computer-vision experiments."
+>
+  <section class="studio-shell studio-route-intro">
+    <p class="signal-eyebrow">
+      <span class="signal-pulse" aria-hidden="true"></span>
+      Workshop Annex · entirely optional
+    </p>
+    <h1 class="studio-route-title">The laws are real. The buttons are <em>negotiable</em>.</h1>
+    <p class="studio-route-lede">
+      Four isolated experiments: a Kinetic Hourglass, a depth-map photo shader,
+      rigid-body physics, and a camera portal that stays asleep until you ask.
+    </p>
+  </section>
+
+  <section class="studio-shell studio-route-content">
+    <div class="studio-lab-grid">
+      <div class="studio-lab-card">
+        <KineticHourglass client:visible />
+      </div>
+      <div class="studio-lab-card">
+        <DepthPhotoCard client:visible />
+      </div>
+      <div class="studio-lab-card">
+        <PhysicsStage client:visible />
+      </div>
+      <div class="studio-lab-card">
+        <VisionPortal client:visible />
+      </div>
+    </div>
+  </section>
+</BaseLayout>

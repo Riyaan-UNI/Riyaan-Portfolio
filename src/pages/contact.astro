@@ -1,0 +1,27 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ContactForm from "../components/ContactForm";
+---
+
+<BaseLayout title="Contact — Riyaan" description="Send Riyaan a note about a project, a question, or a very specific bug.">
+  <section class="page-shell route-intro">
+    <p class="eyebrow">Final branch / human detected</p>
+    <h1 class="page-heading">Send a signal to the root.</h1>
+    <p class="lede">
+      Tell me what you are building, ask about one of these projects, or point
+      out a small bug with large self-esteem.
+    </p>
+  </section>
+  <section class="page-shell route-content contact-layout">
+    <ContactForm client:load />
+    <aside class="contact-aside">
+      <p class="eyebrow">Before the note leaves</p>
+      <h2>Small print. Small jokes.</h2>
+      <p>Your message is saved to a private SQLite inbox. This demo does not email it.</p>
+      <p>Please do not send passwords, secrets, or anything you would not put in a very small locked drawer.</p>
+      <a href="https://github.com/Riyaan-UNI" target="_blank" rel="me noreferrer">
+        Or find me on GitHub <span aria-hidden="true">↗</span>
+      </a>
+    </aside>
+  </section>
+</BaseLayout>

@@ -1,0 +1,17 @@
+Riyaan
+Computer Science Student · Software Builder
+
+PROFILE
+I build software experiments around humane interfaces, useful defaults, and interesting edge cases.
+
+SELECTED PROJECTS
+Moss.exe — A focus timer with a tiny garden and strong opinions.
+404 Funeral — A respectful service for URLs that have moved on.
+Snack Stack — Campus vending, with a map and a plan.
+
+EDUCATION
+Add institution, expected graduation, and verified coursework before sharing.
+
+LINKS
+https://github.com/Riyaan-UNI
+Portfolio: /

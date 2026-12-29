@@ -1,0 +1,62 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ProjectileIntro from "../components/ProjectileIntro";
+import ShowcaseWork from "../components/ShowcaseWork";
+import GitHubRepos from "../components/GitHubRepos";
+import { projects } from "../data/projects";
+---
+
+<BaseLayout>
+  <!-- Task 1: Theme-locked pixelated Three.js Projectile Stage -->
+  <ProjectileIntro client:load />
+
+  <!-- Act III: Actual Shipped Work -->
+  <section class="studio-shell work-section" id="work" aria-labelledby="work-title">
+    <div class="work-header">
+      <div>
+        <p class="eyebrow">Selected Work · Live & Verified</p>
+        <h2
+          id="work-title"
+          data-playful="Things I shipped before the coffee wore off."
+          data-pro="Actual work, not imaginary startups."
+        >
+          Things I shipped before the coffee wore off.
+        </h2>
+      </div>
+      <p>
+        Click through the three quantum case files inside Project 01, or hover Harbour to inspect the frame.
+      </p>
+    </div>
+
+    <ShowcaseWork client:visible projects={projects} />
+
+    <div class="studio-gh-section" aria-labelledby="home-more-github-title">
+      <div class="work-header">
+        <div>
+          <p class="eyebrow">Live from GitHub</p>
+          <h2 id="home-more-github-title">More repositories</h2>
+        </div>
+        <p>Synced automatically from your public GitHub profile.</p>
+      </div>
+      <GitHubRepos client:visible />
+    </div>
+  </section>
+
+  <!-- Act IV: Playable Closing & Open Door -->
+  <section class="studio-shell open-door" aria-labelledby="open-door-title">
+    <p class="eyebrow">Next Stop</p>
+    <h2 id="open-door-title">Want to test the <em>physics</em> or talk?</h2>
+    <p
+      data-playful="Step into the 3D Lab to try the Kinetic Hourglass and physics toys, check the résumé, or drop a message."
+      data-pro="Explore the interactive 3D Lab, view the printable résumé, or reach out directly regarding projects and opportunities."
+    >
+      Step into the 3D Lab to try the Kinetic Hourglass and physics toys, check the résumé, or drop a message.
+    </p>
+    <div class="open-door__links">
+      <a class="studio-btn studio-btn--primary" href="/lab/">Open the 3D Lab <span aria-hidden="true">↗</span></a>
+      <a class="studio-btn" href="/projects/">All projects</a>
+      <a class="studio-btn" href="/resume/">Résumé</a>
+      <a class="studio-btn studio-btn--ghost" href="/contact/">Contact <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+</BaseLayout>

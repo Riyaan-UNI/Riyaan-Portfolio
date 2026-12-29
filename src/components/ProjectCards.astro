@@ -1,0 +1,42 @@
+---
+import type { Project } from "../data/projects";
+import ProjectArtwork from "./ProjectArtwork.astro";
+
+interface Props {
+  items: Project[];
+}
+
+const { items } = Astro.props;
+---
+
+<ol class="project-grid" aria-label="Project branches">
+  {items.map((project) => (
+    <li class={`project-branch project-branch--${project.color}`}>
+      <span class="project-node mono" aria-hidden="true">{project.number}</span>
+      <article class={`project-card project-card--${project.color}`}>
+        <ProjectArtwork kind={project.color} />
+        <div class="project-card__body">
+          <div class="project-card__top">
+            <span class="project-card__number mono">PROJECT / {project.number}</span>
+            <span class="meta">{project.status}</span>
+          </div>
+          <div class="project-card__copy">
+            <h3><a href={`/projects/${project.slug}/`}>{project.title}</a></h3>
+            <p class="project-card__subtitle">{project.subtitle}</p>
+            <p>{project.cardSummary}</p>
+          </div>
+          <p class="project-card__role">{project.role}</p>
+          <div class="project-card__bottom">
+            <ul class="tag-list" aria-label="Technology">
+              {project.stack.map((item) => <li class="tag">{item}</li>)}
+            </ul>
+            <div class="project-card__links">
+              <a href={`/projects/${project.slug}/`}>Read case study <span aria-hidden="true">↘</span></a>
+              <a href={project.liveUrl} target="_blank" rel="noreferrer">Open live site <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+      </article>
+    </li>
+  ))}
+</ol>

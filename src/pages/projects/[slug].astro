@@ -1,0 +1,74 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ProjectArtwork from "../../components/ProjectArtwork.astro";
+import { projects } from "../../data/projects";
+
+const project = projects.find(({ slug }) => slug === Astro.params.slug);
+if (!project) Astro.response.status = 404;
+---
+
+<BaseLayout
+  title={project ? `${project.title} — Riyaan` : "Project not found — Riyaan"}
+  description={project?.summary ?? "This project branch has not grown here."}
+>
+  {project ? (
+    <article class="page-shell route-content">
+      <header class="route-intro">
+        <a class="eyebrow project-back-link" href="/projects/">← Back to the branches</a>
+        <p class="eyebrow">BRANCH / {project.number} · {project.status}</p>
+        <h1 class="page-heading">{project.title}</h1>
+        <p class="lede">{project.subtitle}</p>
+        <div class="project-detail__links">
+          <a class="button-link" href={project.liveUrl} target="_blank" rel="noreferrer">
+            Open the live project <span aria-hidden="true">↗</span>
+          </a>
+          <a class="button-link button-link--quiet" href={project.repoUrl} target="_blank" rel="noreferrer">
+            Inspect the repository <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </header>
+      <div class="project-detail__art">
+        <ProjectArtwork kind={project.color} />
+      </div>
+      <div class="detail-layout">
+        <div class="content-prose project-detail__story">
+          <p class="project-detail__summary">{project.summary}</p>
+          <h2>The knot</h2>
+          <p>{project.problem}</p>
+          <h2>How we untangled it</h2>
+          <p>{project.approach}</p>
+          <h2>Build notes</h2>
+          <ul class="project-note-list">
+            {project.projectNotes.map((note) => <li>{note}</li>)}
+          </ul>
+          {project.relatedWork && (
+            <aside class="related-work">
+              <p class="eyebrow">Nearby orbit</p>
+              <h2>{project.relatedWork.title}</h2>
+              <p>{project.relatedWork.summary}</p>
+              <a href={project.relatedWork.url} target="_blank" rel="noreferrer">
+                Open that repository <span aria-hidden="true">↗</span>
+              </a>
+            </aside>
+          )}
+        </div>
+        <aside class="detail-aside">
+          <p class="eyebrow">Riyaan’s part</p>
+          <p>{project.role}</p>
+          <h2>Tools in the shed</h2>
+          <ul class="tag-list" aria-label="Technology used">
+            {project.stack.map((item) => <li class="tag">{item}</li>)}
+          </ul>
+          <p class="detail-aside__status mono">{project.status}</p>
+        </aside>
+      </div>
+    </article>
+  ) : (
+    <section class="page-shell route-content route-intro">
+      <p class="eyebrow">No such branch</p>
+      <h1 class="page-heading">The twig wandered off.</h1>
+      <p class="lede">That project isn’t in this little forest.</p>
+      <a class="button-link" href="/projects/">Return to projects</a>
+    </section>
+  )}
+</BaseLayout>

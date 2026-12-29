@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1023" height="683" viewBox="0 0 1023 683">
+  <defs>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#181818"/>
+      <stop offset="0.35" stop-color="#303030"/>
+      <stop offset="1" stop-color="#707070"/>
+    </linearGradient>
+    <linearGradient id="laptop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#777"/>
+      <stop offset="0.62" stop-color="#b0b0b0"/>
+      <stop offset="1" stop-color="#e0e0e0"/>
+    </linearGradient>
+    <radialGradient id="cup" cx="48%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#dedede"/>
+      <stop offset="1" stop-color="#929292"/>
+    </radialGradient>
+    <filter id="soft-edge" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <rect width="1023" height="122" fill="#111"/>
+  <path d="M0 120h1023v563H0z" fill="url(#desk)"/>
+  <g filter="url(#soft-edge)">
+    <path d="m139 191 32-24 23 10 18-12 42 21 29 44-12 49-36 29-65-5-38-31-10-42z" fill="#777"/>
+    <ellipse cx="204" cy="234" rx="45" ry="48" fill="#aaa"/>
+    <ellipse cx="678" cy="222" rx="37" ry="45" fill="#777"/>
+    <rect x="327" y="309" width="402" height="267" rx="18" fill="url(#laptop)"/>
+    <path d="m282 565 481 2 7 11-27 9-431-1-30-10z" fill="#e2e2e2"/>
+    <rect x="476" y="327" width="115" height="82" rx="5" fill="#9a9a9a"/>
+    <rect x="369" y="429" width="330" height="103" rx="8" fill="#d0d0d0"/>
+    <ellipse cx="190" cy="476" rx="59" ry="64" fill="url(#cup)"/>
+    <ellipse cx="194" cy="453" rx="40" ry="24" fill="#696969"/>
+    <path d="m816 364 42 4 25 126-58 13-38-122z" fill="#bcbcbc"/>
+    <path d="m808 381 52-13 30 100-53 16z" fill="#555"/>
+  </g>
+</svg>
