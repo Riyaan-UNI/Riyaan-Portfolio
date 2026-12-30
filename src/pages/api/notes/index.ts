@@ -49,6 +49,9 @@ async function saveUploadedImage(file: File): Promise<string> {
   const filename = `${randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    if (process.env.VERCEL) {
+      throw new Error("Image storage is not configured for this deployment.");
+    }
     mkdirSync(UPLOADS_DIR, { recursive: true });
     writeFileSync(resolve(UPLOADS_DIR, filename), buffer);
     return `/api/notes/uploads/${filename}`;
@@ -104,9 +107,17 @@ export const POST: APIRoute = async (context) => {
       try {
         imageUrl = await saveUploadedImage(imageEntry);
       } catch (error) {
-        const status = error instanceof RangeError ? 413 : 415;
-        const message = error instanceof Error ? error.message : "Image upload failed.";
-        return jsonResponse({ error: message }, status);
+        if (error instanceof RangeError) {
+          return jsonResponse({ error: error.message }, 413);
+        }
+        if (error instanceof TypeError) {
+          return jsonResponse({ error: error.message }, 415);
+        }
+        console.error("Failed to store uploaded note image", error);
+        return jsonResponse(
+          { error: "Image storage is unavailable right now. Please try again later." },
+          500,
+        );
       }
     }
   } else {

@@ -17,7 +17,7 @@ const MIME_BY_EXT: Record<string, string> = {
 
 export const GET: APIRoute = async (context) => {
   const filename = context.params.filename ?? "";
-  if (process.env.BLOB_READ_WRITE_TOKEN || !SAFE_FILENAME_RE.test(filename)) {
+  if (!SAFE_FILENAME_RE.test(filename)) {
     return new Response("Not found", { status: 404 });
   }
 

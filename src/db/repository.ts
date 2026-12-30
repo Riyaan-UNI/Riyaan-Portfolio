@@ -15,6 +15,7 @@ let schemaReady: Promise<void> | null = null;
 async function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = (async () => {
+      await database.execute("PRAGMA foreign_keys = ON");
       await database.batch([
         `CREATE TABLE IF NOT EXISTS contact_messages (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
