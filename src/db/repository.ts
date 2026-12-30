@@ -61,6 +61,11 @@ async function ensureSchema(): Promise<void> {
           created_at TEXT NOT NULL DEFAULT (datetime('now')),
           PRIMARY KEY (post_id, voter_id)
         )`,
+        `CREATE TABLE IF NOT EXISTS rate_limits (
+          bucket TEXT PRIMARY KEY,
+          count INTEGER NOT NULL,
+          reset_at INTEGER NOT NULL
+        )`,
       ], "write");
 
       const noteColumns = await database.execute("PRAGMA table_info(notes_posts)");
@@ -413,4 +418,40 @@ export async function saveStoredAdminPasswordHash(passwordHash: string): Promise
     args: [passwordHash],
   });
   return result.rowsAffected > 0;
+}
+
+let lastRateLimitPrune = 0;
+
+export async function consumeRateLimit(
+  bucket: string,
+  limit: number,
+  windowMs: number,
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  await ensureSchema();
+  const now = Date.now();
+  const nextReset = now + windowMs;
+
+  if (now - lastRateLimitPrune > 10 * 60_000) {
+    lastRateLimitPrune = now;
+    void database
+      .execute({ sql: "DELETE FROM rate_limits WHERE reset_at <= ?", args: [now] })
+      .catch(() => {});
+  }
+
+  const result = await database.execute({
+    sql: `INSERT INTO rate_limits (bucket, count, reset_at)
+      VALUES (?, 1, ?)
+      ON CONFLICT(bucket) DO UPDATE SET
+        count = CASE WHEN rate_limits.reset_at <= ? THEN 1 ELSE rate_limits.count + 1 END,
+        reset_at = CASE WHEN rate_limits.reset_at <= ? THEN ? ELSE rate_limits.reset_at END
+      RETURNING count, reset_at AS resetAt`,
+    args: [bucket, nextReset, now, now, nextReset],
+  });
+  const row = result.rows[0];
+  const count = numeric(row?.count ?? 1);
+  const resetAt = numeric(row?.resetAt ?? nextReset);
+  return {
+    allowed: count <= limit,
+    retryAfterSec: Math.max(1, Math.ceil((resetAt - now) / 1000)),
+  };
 }

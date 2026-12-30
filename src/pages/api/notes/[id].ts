@@ -7,7 +7,7 @@ import { getOrCreateVoterId, requireAdmin } from "../../../server/auth";
 import {
   checkSameOrigin,
   jsonResponse,
-  takeRateLimit,
+  takeSharedRateLimit,
 } from "../../../server/api";
 
 export const prerender = false;
@@ -25,7 +25,7 @@ export const PATCH: APIRoute = async (context) => {
   const originError = checkSameOrigin(context);
   if (originError) return originError;
 
-  const rateError = takeRateLimit(context, "notes_like", 60, 10 * 60_000);
+  const rateError = await takeSharedRateLimit(context, "notes_like", 60, 10 * 60_000);
   if (rateError) return rateError;
 
   const id = parseId(context.params.id);
@@ -46,7 +46,7 @@ export const DELETE: APIRoute = async (context) => {
   const authError = await requireAdmin(context);
   if (authError) return authError;
 
-  const rateError = takeRateLimit(context, "notes_delete", 30, 10 * 60_000);
+  const rateError = await takeSharedRateLimit(context, "notes_delete", 30, 10 * 60_000);
   if (rateError) return rateError;
 
   const id = parseId(context.params.id);

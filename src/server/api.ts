@@ -1,4 +1,5 @@
 import type { APIContext } from "astro";
+import { consumeRateLimit } from "../db/repository";
 
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8" };
 const MAX_BODY_BYTES = 8 * 1024;
@@ -17,6 +18,11 @@ export function jsonResponse(
 }
 
 export function checkSameOrigin(context: APIContext): Response | null {
+  const secFetchSite = context.request.headers.get("sec-fetch-site");
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+    return jsonResponse({ error: "Cross-site requests are not accepted." }, 403);
+  }
+
   const origin = context.request.headers.get("origin");
   if (!origin) return null;
 
@@ -57,6 +63,29 @@ export function takeRateLimit(
   }
   current.count += 1;
   return null;
+}
+
+export async function takeSharedRateLimit(
+  context: APIContext,
+  scope: string,
+  limit: number,
+  windowMs: number,
+): Promise<Response | null> {
+  const bucket = `${scope}:${context.clientAddress}`;
+  try {
+    const result = await consumeRateLimit(bucket, limit, windowMs);
+    if (!result.allowed) {
+      return jsonResponse(
+        { error: "Too many requests. Please try again in a little while." },
+        429,
+        { "Retry-After": String(result.retryAfterSec) },
+      );
+    }
+    return null;
+  } catch (error) {
+    console.error("Shared rate limit check failed, falling back to in-memory:", scope, error);
+    return takeRateLimit(context, scope, limit, windowMs);
+  }
 }
 
 export async function readJsonBody(request: Request): Promise<unknown> {

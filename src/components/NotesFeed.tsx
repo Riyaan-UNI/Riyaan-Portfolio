@@ -171,8 +171,8 @@ export default function NotesFeed({
     if (!password || authBusy) return;
 
     if (needsSetup) {
-      if (password.length < 6) {
-        setAuthError("Choose a password with at least 6 characters.");
+      if (password.length < 12) {
+        setAuthError("Choose a password with at least 12 characters.");
         return;
       }
       if (password !== confirmPassword) {
@@ -443,7 +443,7 @@ export default function NotesFeed({
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={needsSetup ? "Create password (min 6 chars)" : "Admin password"}
+            placeholder={needsSetup ? "Create password (min 12 chars)" : "Admin password"}
             autoComplete={needsSetup ? "new-password" : "current-password"}
             aria-label={needsSetup ? "Create admin password" : "Admin password"}
           />

@@ -13,7 +13,7 @@ import {
   checkSameOrigin,
   jsonResponse,
   readJsonBody,
-  takeRateLimit,
+  takeSharedRateLimit,
 } from "../../../server/api";
 
 export const prerender = false;
@@ -39,7 +39,7 @@ export const POST: APIRoute = async (context) => {
   const originError = checkSameOrigin(context);
   if (originError) return originError;
 
-  const rateError = takeRateLimit(context, "notes_auth", 15, 15 * 60_000);
+  const rateError = await takeSharedRateLimit(context, "notes_auth", 15, 15 * 60_000);
   if (rateError) return rateError;
 
   let body: unknown;

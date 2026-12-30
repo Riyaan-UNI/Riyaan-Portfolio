@@ -10,7 +10,7 @@ import {
   checkSameOrigin,
   jsonResponse,
   readJsonBody,
-  takeRateLimit,
+  takeSharedRateLimit,
 } from "../../../server/api";
 
 export const prerender = false;
@@ -111,7 +111,7 @@ export const POST: APIRoute = async (context) => {
   const authError = await requireAdmin(context);
   if (authError) return authError;
 
-  const rateError = takeRateLimit(context, "notes_post", 30, 10 * 60_000);
+  const rateError = await takeSharedRateLimit(context, "notes_post", 30, 10 * 60_000);
   if (rateError) return rateError;
 
   const contentType = context.request.headers.get("content-type") ?? "";
