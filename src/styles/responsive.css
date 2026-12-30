@@ -3,6 +3,7 @@
 html,
 body {
   min-width: 0;
+  overflow-x: clip;
 }
 
 main,
@@ -24,6 +25,25 @@ code,
 .project-time-machine__meta dd,
 .project-time-machine__stack p {
   overflow-wrap: anywhere;
+}
+
+.site-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: nowrap;
+}
+
+.site-nav__toggles {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+main img,
+main svg {
+  max-width: 100%;
 }
 
 @media (max-width: 900px) {
@@ -52,6 +72,61 @@ code,
     width: min(100% - var(--gutter) * 2, 75rem);
   }
 
+  .site-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand toggles"
+      "links links";
+    align-items: center;
+    gap: 0.65rem 0.75rem;
+    min-height: auto;
+    padding-block: 0.7rem 0.6rem;
+  }
+
+  .brand-lockup {
+    grid-area: brand;
+    min-width: 0;
+  }
+
+  .site-nav__actions {
+    display: contents;
+  }
+
+  .site-nav__toggles {
+    grid-area: toggles;
+    justify-self: end;
+    gap: 0.45rem;
+  }
+
+  .site-nav__toggles .mode-toggle {
+    min-height: 2.1rem;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .nav-links {
+    grid-area: links;
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 0.1rem;
+  }
+
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-links a {
+    white-space: nowrap;
+    font-size: 0.84rem;
+    padding-block: 0.25rem;
+  }
+
   .hero-grid {
     gap: 2rem;
     padding-block: clamp(3rem, 12vw, 5rem) 2.5rem;
@@ -60,6 +135,22 @@ code,
   .site-footer {
     align-items: flex-start;
     flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .site-footer__links {
+    width: 100%;
+    gap: 0.75rem 1rem !important;
+  }
+
+  /* Prevent iOS Safari auto-zoom on focused form inputs */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  textarea,
+  select {
+    font-size: 16px;
   }
 
   body .project-time-machine__header {
@@ -103,6 +194,17 @@ code,
 
   body .project-time-machine__readout {
     grid-column: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand-signature {
+    max-width: 9.5rem;
+  }
+
+  .nav-links {
+    gap: 0.85rem;
+    justify-content: flex-start;
   }
 }
 

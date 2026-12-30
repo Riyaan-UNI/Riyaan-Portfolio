@@ -751,6 +751,55 @@ a.cx-card-row:hover {
 
   .cx-card-row-value {
     text-align: left;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .cx-root {
+    padding-top: 2.25rem;
+  }
+
+  .cx-surface-stage {
+    min-height: 22rem;
+    padding: 1.5rem 0.9rem;
+    border-radius: 1rem;
+  }
+
+  .cx-card {
+    gap: 1.25rem;
+    padding: 1.25rem;
+    border-radius: 0.85rem;
+  }
+
+  .cx-card-monogram {
+    width: 2.35rem;
+    height: 2.35rem;
+    font-size: 0.85rem;
+  }
+
+  .cx-card-row {
+    padding: 0.45rem 0.55rem;
+    margin-inline: -0.55rem;
+  }
+
+  .cx-card-row-value {
+    font-size: 0.78rem;
+  }
+
+  .cx-card-shadow {
+    bottom: calc(50% - 9.8rem);
+  }
+}
+
+@media (max-width: 420px) {
+  .cx-rail-track {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .cx-drop-header {
+    align-items: flex-start;
   }
 }
 
