@@ -1,5 +1,5 @@
 import { existsSync, unlinkSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { basename, resolve, sep } from "node:path";
 import type { APIRoute } from "astro";
 import { BlobNotFoundError, del } from "@vercel/blob";
 import { deleteNotePost, getNoteImageUrl, toggleNoteLike } from "../../../db/repository";
@@ -76,7 +76,7 @@ export const DELETE: APIRoute = async (context) => {
     try {
       const filename = basename(imageUrl);
       const fullPath = resolve(UPLOADS_DIR, filename);
-      if (SAFE_FILENAME_RE.test(filename) && fullPath.startsWith(UPLOADS_DIR) && existsSync(fullPath)) {
+      if (SAFE_FILENAME_RE.test(filename) && fullPath.startsWith(UPLOADS_DIR + sep) && existsSync(fullPath)) {
         unlinkSync(fullPath);
       }
     } catch (error) {

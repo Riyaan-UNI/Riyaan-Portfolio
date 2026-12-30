@@ -59,11 +59,14 @@ export const POST: APIRoute = async (context) => {
   const isSecure = new URL(context.request.url).protocol === "https:";
 
   if (parsed.data.mode === "setup") {
+    if (process.env.VERCEL) {
+      return jsonResponse({ error: "Admin setup is disabled in production. Configure NOTES_ADMIN_PASSWORD instead." }, 403);
+    }
     if (!(await needsAdminSetup())) {
       return jsonResponse({ error: "An admin password is already set. Sign in instead." }, 409);
     }
-    if (parsed.data.password.length < 6) {
-      return jsonResponse({ error: "Choose a password with at least 6 characters." }, 422);
+    if (parsed.data.password.length < 12) {
+      return jsonResponse({ error: "Choose a password with at least 12 characters." }, 422);
     }
     const created = await setupAdminPassword(parsed.data.password);
     if (!created) {

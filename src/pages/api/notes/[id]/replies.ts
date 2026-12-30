@@ -53,6 +53,13 @@ export const POST: APIRoute = async (context) => {
   }
 
   const isAdmin = await isAdminRequest(context.cookies);
+  if (!isAdmin) {
+    const claimedAuthor = parsed.data.author?.toLowerCase() ?? "";
+    const claimedHandle = parsed.data.handle?.replace(/^@/, "").toLowerCase() ?? "";
+    if (claimedAuthor === "p m riyaan" || claimedAuthor === "riyaan" || claimedHandle === "riyaan") {
+      return jsonResponse({ error: "That name or handle is reserved for the site admin." }, 403);
+    }
+  }
   const reply = await createNoteReply({
     postId,
     content: parsed.data.content,

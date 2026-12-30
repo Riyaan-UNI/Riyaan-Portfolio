@@ -47,6 +47,27 @@ class UploadValidationError extends Error {
   }
 }
 
+function matchesImageMagicBytes(buf: Buffer, ext: string): boolean {
+  if (ext === "png") {
+    return buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
+      && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a;
+  }
+  if (ext === "jpg") {
+    return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (ext === "gif") {
+    if (buf.length < 6) return false;
+    const header = buf.subarray(0, 6).toString("ascii");
+    return header === "GIF87a" || header === "GIF89a";
+  }
+  if (ext === "webp") {
+    return buf.length >= 12
+      && buf.subarray(0, 4).toString("ascii") === "RIFF"
+      && buf.subarray(8, 12).toString("ascii") === "WEBP";
+  }
+  return false;
+}
+
 async function saveUploadedImage(file: File): Promise<string> {
   const ext = EXT_BY_MIME[file.type];
   if (!ext) {
@@ -58,6 +79,9 @@ async function saveUploadedImage(file: File): Promise<string> {
 
   const filename = `${randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+  if (!matchesImageMagicBytes(buffer, ext)) {
+    throw new UploadValidationError("Uploaded file does not match its declared image format.", 415);
+  }
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     if (process.env.VERCEL) {
       throw new Error("Image storage is not configured for this deployment.");

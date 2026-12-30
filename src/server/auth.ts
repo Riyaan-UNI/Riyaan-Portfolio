@@ -11,7 +11,7 @@ import {
 } from "../db/repository";
 
 const COOKIE_NAME = "notes_admin_session";
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const VOTER_COOKIE_NAME = "notes_voter_id";
 const VOTER_TTL_SECONDS = 365 * 24 * 60 * 60;
 const VOTER_ID_RE = /^[a-f0-9-]{16,64}$/i;
@@ -55,6 +55,9 @@ function resolveSigningSecret(storedHash: string | null): string | null {
   const configured = process.env.NOTES_SESSION_SECRET ?? import.meta.env.NOTES_SESSION_SECRET;
   if (typeof configured === "string" && configured.trim().length >= 16) {
     return configured.trim();
+  }
+  if (process.env.VERCEL) {
+    return null;
   }
   const envPw = getEnvAdminPassword();
   if (envPw) {

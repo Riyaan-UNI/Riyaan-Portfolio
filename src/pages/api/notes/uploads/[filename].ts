@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { extname, resolve, sep } from "node:path";
 import type { APIRoute } from "astro";
 
 export const prerender = false;
@@ -22,7 +22,7 @@ export const GET: APIRoute = async (context) => {
   }
 
   const fullPath = resolve(UPLOADS_DIR, filename);
-  if (!fullPath.startsWith(UPLOADS_DIR) || !existsSync(fullPath)) {
+  if (!fullPath.startsWith(UPLOADS_DIR + sep) || !existsSync(fullPath)) {
     return new Response("Not found", { status: 404 });
   }
 

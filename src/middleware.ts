@@ -15,7 +15,7 @@ export const onRequest = defineMiddleware(async (_context, next) => {
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
       "font-src 'self'",
       "connect-src 'self' https://api.github.com",
       "media-src 'self' blob:",
