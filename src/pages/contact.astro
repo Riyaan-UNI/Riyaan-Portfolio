@@ -1,27 +1,37 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import ContactExperience from "../components/ContactExperience";
 import ContactForm from "../components/ContactForm";
+import "../styles/contact.css";
 ---
 
-<BaseLayout title="Contact — Riyaan" description="Send Riyaan a note about a project, a question, or a very specific bug.">
-  <section class="page-shell route-intro">
-    <p class="eyebrow">Final branch / human detected</p>
-    <h1 class="page-heading">Send a signal to the root.</h1>
-    <p class="lede">
-      Tell me what you are building, ask about one of these projects, or point
-      out a small bug with large self-esteem.
-    </p>
-  </section>
-  <section class="page-shell route-content contact-layout">
-    <ContactForm client:load />
-    <aside class="contact-aside">
-      <p class="eyebrow">Before the note leaves</p>
-      <h2>Small print. Small jokes.</h2>
-      <p>Your message is saved to a private SQLite inbox. This demo does not email it.</p>
-      <p>Please do not send passwords, secrets, or anything you would not put in a very small locked drawer.</p>
-      <a href="https://github.com/Riyaan-UNI" target="_blank" rel="me noreferrer">
-        Or find me on GitHub <span aria-hidden="true">↗</span>
-      </a>
-    </aside>
-  </section>
+<BaseLayout
+  title="Contact — P M Riyaan"
+  description="Scroll through P M Riyaan's journey, grab the calling card, or send a message straight to the inbox."
+>
+  <main class="cx-root">
+    <ContactExperience client:load />
+
+    <section class="cx-inbox-section" aria-labelledby="direct-note-heading">
+      <div class="cx-inbox-head">
+        <p class="eyebrow">Direct inbox</p>
+        <h2 id="direct-note-heading">Or leave a note right here.</h2>
+      </div>
+
+      <ContactForm client:load />
+
+      <aside class="cx-inbox-aside">
+        <h3>Before you hit send</h3>
+        <p>
+          Messages are stored directly in a private database inbox. This form
+          doesn&apos;t send automated emails, so include a working address if you&apos;d
+          like a reply.
+        </p>
+        <p>
+          Skip passwords, API keys, or anything you wouldn&apos;t seal in a plain
+          envelope.
+        </p>
+      </aside>
+    </section>
+  </main>
 </BaseLayout>
