@@ -1484,6 +1484,8 @@ export default function ProjectileIntro() {
       vy: 0,
       t: 0,
       trailCount: 0,
+      bounces: 0,
+      rolling: false,
       passedDragEq: false,
       passedApexEq: false,
       clearedEq: false,
@@ -1507,6 +1509,8 @@ export default function ProjectileIntro() {
       flightState.vy = V0 * Math.sin(rad);
       flightState.t = 0;
       flightState.trailCount = 1;
+      flightState.bounces = 0;
+      flightState.rolling = false;
       flightState.passedDragEq = false;
       flightState.passedApexEq = false;
       flightState.clearedEq = false;
@@ -1654,13 +1658,40 @@ export default function ProjectileIntro() {
         const subSteps = 3;
         const subDt = dt / subSteps;
         for (let i = 0; i < subSteps; i++) {
-          stepFlightRK4(subDt);
+          if (flightState.rolling) {
+            flightState.x += flightState.vx * subDt;
+            flightState.y = 0.42;
+            flightState.vy = 0;
+            flightState.t += subDt;
+          } else {
+            stepFlightRK4(subDt);
+            if (flightState.y <= 0.42 && flightState.x < 27.6) {
+              flightState.y = 0.42;
+              if (Math.abs(flightState.vy) >= 1.15) {
+                flightState.vy = Math.abs(flightState.vy) * 0.62;
+                flightState.vx = Math.max(flightState.vx * 0.94, 4.8);
+                flightState.bounces += 1;
+              } else {
+                flightState.vy = 0;
+                flightState.vx = Math.max(flightState.vx, 5.2);
+                flightState.rolling = true;
+              }
+            }
+          }
+          if (flightState.x >= 27.6) {
+            flightState.x = 27.6;
+            break;
+          }
         }
 
         const ballPos = flightBall.mesh.position;
         ballPos.set(flightState.x, Math.max(0.42, flightState.y), 0);
-        flightBall.mesh.rotation.z -= 7.2 * dt;
-        flightBall.mesh.rotation.x += 1.4 * dt;
+        if (flightState.rolling) {
+          flightBall.mesh.rotation.z -= (flightState.vx / 0.42) * dt;
+        } else {
+          flightBall.mesh.rotation.z -= 7.2 * dt;
+          flightBall.mesh.rotation.x += 1.4 * dt;
+        }
 
         if (flightState.trailCount < MAX_TRAIL) {
           const idx = flightState.trailCount * 3;
@@ -1718,8 +1749,8 @@ export default function ProjectileIntro() {
           setFlightEq(null);
         }
 
-        // Stop flight on glass impact (x >= 27.6m) or ground (y <= 0.42m)
-        if (flightState.x >= 27.6 || flightState.y <= 0.42) {
+        // Only shatter when the ball actually reaches the glass pane (x >= 27.6m)
+        if (flightState.x >= 27.6) {
           flightState.active = false;
           phaseRef.current = "impact";
           setPhase("impact");
