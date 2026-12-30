@@ -685,7 +685,7 @@ function canFitFullTrajectory(): boolean {
   if (typeof window === "undefined") return true;
   const w = window.innerWidth;
   const h = window.innerHeight;
-  return w >= 1024 && h >= 580 && w / Math.max(1, h) >= 1.2;
+  return w >= 768 && h >= 420;
 }
 
 export default function ProjectileIntro() {
@@ -1008,9 +1008,15 @@ export default function ProjectileIntro() {
     scene.background = new THREE.Color(PALETTE.bg);
     scene.fog = new THREE.Fog(PALETTE.fog, 58, 120);
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envTarget.texture;
+    let pmrem: THREE.PMREMGenerator | null = null;
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    try {
+      pmrem = new THREE.PMREMGenerator(renderer);
+      envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+      scene.environment = envTarget.texture;
+    } catch {
+      // Fall back to direct lights if PMREM/RoomEnvironment fails on software WebGL.
+    }
 
     const camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.1, 180);
     // Target point & distance dynamically fitted to viewport so full arc stays inside frame
@@ -1922,8 +1928,8 @@ export default function ProjectileIntro() {
       bowlingBall.dispose();
       flightBall.dispose();
       trailGeo.dispose();
-      envTarget.dispose();
-      pmrem.dispose();
+      envTarget?.dispose();
+      pmrem?.dispose();
       vacGeo.dispose();
       dragGeo.dispose();
       angleArcGeo.dispose();
