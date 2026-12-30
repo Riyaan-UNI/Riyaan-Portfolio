@@ -120,6 +120,9 @@ export default function ContactExperience() {
   const chapterRefs = useRef<(HTMLElement | null)[]>([]);
   const thudTimerRef = useRef<number | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
+  const dropRaf1Ref = useRef<number | null>(null);
+  const dropRaf2Ref = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [visibleSet, setVisibleSet] = useState<Set<number>>(() => new Set([0]));
@@ -129,15 +132,23 @@ export default function ContactExperience() {
   const [copied, setCopied] = useState<"email" | "linkedin" | null>(null);
 
   const triggerDrop = (withSound = true) => {
+    if (dropRaf1Ref.current !== null) window.cancelAnimationFrame(dropRaf1Ref.current);
+    if (dropRaf2Ref.current !== null) window.cancelAnimationFrame(dropRaf2Ref.current);
     if (thudTimerRef.current) window.clearTimeout(thudTimerRef.current);
     if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+    dropRaf1Ref.current = null;
+    dropRaf2Ref.current = null;
+    thudTimerRef.current = null;
+    shakeTimerRef.current = null;
 
     setImpacting(false);
     setLanded(false);
 
     // Force reflow via next frame so animations replay cleanly
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
+    dropRaf1Ref.current = window.requestAnimationFrame(() => {
+      dropRaf1Ref.current = null;
+      dropRaf2Ref.current = window.requestAnimationFrame(() => {
+        dropRaf2Ref.current = null;
         setLanded(true);
 
         const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -246,8 +257,11 @@ export default function ContactExperience() {
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
+      if (dropRaf1Ref.current !== null) window.cancelAnimationFrame(dropRaf1Ref.current);
+      if (dropRaf2Ref.current !== null) window.cancelAnimationFrame(dropRaf2Ref.current);
       if (thudTimerRef.current) window.clearTimeout(thudTimerRef.current);
       if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       chapterObserver.disconnect();
@@ -282,8 +296,12 @@ export default function ContactExperience() {
   const copyValue = async (key: "email" | "linkedin", value: string) => {
     try {
       await navigator.clipboard.writeText(value);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       setCopied(key);
-      window.setTimeout(() => setCopied(null), 1800);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopied((current) => (current === key ? null : current));
+      }, 1800);
     } catch {
       setCopied(null);
     }

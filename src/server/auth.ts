@@ -103,7 +103,7 @@ export async function needsAdminSetup(): Promise<boolean> {
 }
 
 export async function setupAdminPassword(password: string): Promise<boolean> {
-  if (await isAdminConfigured()) return false;
+  if (getEnvAdminPassword() !== null) return false;
   const hashed = hashPassword(password);
   const saved = await saveStoredAdminPasswordHash(hashed);
   if (saved) {

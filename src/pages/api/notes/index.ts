@@ -37,13 +37,23 @@ const createNoteSchema = z.object({
   tag: z.enum(ALLOWED_TAGS).nullable().optional(),
 });
 
+class UploadValidationError extends Error {
+  constructor(
+    message: string,
+    readonly status: 413 | 415,
+  ) {
+    super(message);
+    this.name = "UploadValidationError";
+  }
+}
+
 async function saveUploadedImage(file: File): Promise<string> {
   const ext = EXT_BY_MIME[file.type];
   if (!ext) {
-    throw new TypeError("Only PNG, JPEG, WebP, or GIF images are allowed.");
+    throw new UploadValidationError("Only PNG, JPEG, WebP, or GIF images are allowed.", 415);
   }
   if (file.size === 0 || file.size > MAX_IMAGE_BYTES) {
-    throw new RangeError("Image must be 4 MB or smaller.");
+    throw new UploadValidationError("Image must be 4 MB or smaller.", 413);
   }
 
   const filename = `${randomUUID()}.${ext}`;
@@ -107,11 +117,8 @@ export const POST: APIRoute = async (context) => {
       try {
         imageUrl = await saveUploadedImage(imageEntry);
       } catch (error) {
-        if (error instanceof RangeError) {
-          return jsonResponse({ error: error.message }, 413);
-        }
-        if (error instanceof TypeError) {
-          return jsonResponse({ error: error.message }, 415);
+        if (error instanceof UploadValidationError) {
+          return jsonResponse({ error: error.message }, error.status);
         }
         console.error("Failed to store uploaded note image", error);
         return jsonResponse(

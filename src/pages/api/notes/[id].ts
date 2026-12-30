@@ -1,7 +1,7 @@
 import { existsSync, unlinkSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import type { APIRoute } from "astro";
-import { del } from "@vercel/blob";
+import { BlobNotFoundError, del } from "@vercel/blob";
 import { deleteNotePost, getNoteImageUrl, toggleNoteLike } from "../../../db/repository";
 import { getOrCreateVoterId, requireAdmin } from "../../../server/auth";
 import {
@@ -55,7 +55,10 @@ export const DELETE: APIRoute = async (context) => {
   const imageUrl = await getNoteImageUrl(id);
   const isLocalUpload = Boolean(imageUrl?.startsWith("/api/notes/uploads/"));
 
-  // Delete remote Vercel Blob before removing the DB row so failures don't orphan the blob
+  const deleted = await deleteNotePost(id);
+  if (!deleted) return jsonResponse({ error: "Post not found." }, 404);
+
+  // Delete remote Vercel Blob only after the DB row is removed so DB failures never leave a broken image
   if (imageUrl && !isLocalUpload) {
     try {
       const parsed = new URL(imageUrl);
@@ -63,17 +66,11 @@ export const DELETE: APIRoute = async (context) => {
         await del(imageUrl);
       }
     } catch (error) {
-      const msg = error instanceof Error ? error.message.toLowerCase() : "";
-      const isMissingBlob = msg.includes("not found") || msg.includes("404");
-      if (!isMissingBlob) {
+      if (!(error instanceof BlobNotFoundError)) {
         console.error("Failed to delete Vercel Blob for note", id, error);
-        return jsonResponse({ error: "Could not delete the attached image. Please try again." }, 502);
       }
     }
   }
-
-  const deleted = await deleteNotePost(id);
-  if (!deleted) return jsonResponse({ error: "Post not found." }, 404);
 
   if (imageUrl && isLocalUpload) {
     try {

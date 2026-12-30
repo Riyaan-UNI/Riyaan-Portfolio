@@ -829,7 +829,7 @@ a.cx-card-row:hover {
     transform: scale(1) !important;
   }
 
-  .cx-crack-path {
+  .cx-surface-stage[data-landed="true"] .cx-crack-path {
     opacity: 0.75 !important;
     stroke-dashoffset: 0 !important;
   }
