@@ -1384,14 +1384,31 @@ export default function ProjectileIntro() {
     rangeSprite.scale.set(2.5, 0.66, 1);
     scene.add(rangeSprite);
 
+    const setLinePointsSafe = (line: THREE.Line, pts: THREE.Vector3[]) => {
+      const geo = line.geometry;
+      const pos = geo.getAttribute("position") as THREE.BufferAttribute | undefined;
+      if (!pos || pos.count < pts.length) {
+        geo.dispose();
+        const nextGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        line.geometry = nextGeo;
+        return;
+      }
+      for (let i = 0; i < pts.length; i++) {
+        pos.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
+      }
+      pos.needsUpdate = true;
+      geo.setDrawRange(0, pts.length);
+      geo.computeBoundingSphere();
+    };
+
     let lastRenderedAngle = -1;
     const syncAimVisuals = (deg: number) => {
       const s = computeTrajectory(deg);
       const rad = (deg * Math.PI) / 180;
 
-      vacGeo.setFromPoints(s.vacPoints);
+      setLinePointsSafe(vacLine, s.vacPoints);
       vacLine.computeLineDistances();
-      dragGeo.setFromPoints(s.dragPoints);
+      setLinePointsSafe(dragLine, s.dragPoints);
 
       // Angle arc
       const arcPts: THREE.Vector3[] = [];
