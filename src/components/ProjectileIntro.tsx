@@ -736,8 +736,35 @@ export default function ProjectileIntro() {
 
   const stats = useMemo(() => computeTrajectory(angleDeg), [angleDeg]);
 
-  // First-time visitors see the intro once; the lab can request another play explicitly.
+  const hasCheckedGateRef = useRef(false);
+
+  const markIntroSeen = () => {
+    try {
+      window.localStorage.setItem(INTRO_SEEN_KEY, "1");
+    } catch {
+      // Storage can be disabled in private contexts.
+    }
+  };
+
+  const finishIntro = (persistSeen = true) => {
+    grabRef.current = null;
+    setIsDragging(false);
+    setStuckGlass(false);
+    setDamageActive(false);
+    setBlackVoid(false);
+    setEyelidState("open");
+    setRippleActive(false);
+    setFadeOut(false);
+    if (persistSeen) markIntroSeen();
+    setEntered(true);
+  };
+
+  // First-time visitors see the intro once; only explicit replay (?replay=projectile) overrides.
+  // The seen flag is written when the intro actually completes or is skipped — never on mount.
   useEffect(() => {
+    if (hasCheckedGateRef.current) return;
+    hasCheckedGateRef.current = true;
+
     const url = new URL(window.location.href);
     const requestedReplay = url.searchParams.get("replay") === "projectile";
     if (requestedReplay) {
@@ -747,9 +774,15 @@ export default function ProjectileIntro() {
       return;
     }
 
+    // Respect reduced motion preference so visitors never get trapped in motion.
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) {
+      finishIntro(false);
+      return;
+    }
+
     try {
       if (window.localStorage.getItem(INTRO_SEEN_KEY) === "1") return;
-      window.localStorage.setItem(INTRO_SEEN_KEY, "1");
     } catch {
       // Storage can be disabled in private contexts; still play once for this page load.
     }
@@ -765,6 +798,12 @@ export default function ProjectileIntro() {
     window.addEventListener("resize", checkViewport);
     return () => window.removeEventListener("resize", checkViewport);
   }, []);
+
+  // Bail out cleanly if WebGL failed to initialize so the homepage is never blocked.
+  useEffect(() => {
+    if (!rendererFailed) return;
+    finishIntro(false);
+  }, [rendererFailed]);
 
   // Typing animation for the real-time equation readout
   useEffect(() => {
@@ -785,7 +824,7 @@ export default function ProjectileIntro() {
   };
 
   const skipIntro = () => {
-    setEntered(true);
+    finishIntro(true);
   };
 
   const triggerTestFire = () => {
@@ -1762,11 +1801,7 @@ export default function ProjectileIntro() {
         }
         if (impactElapsed >= 3.85) {
           shatterActive = false;
-          setStuckGlass(false);
-          setDamageActive(false);
-          setBlackVoid(false);
-          setEyelidState("open");
-          setEntered(true);
+          finishIntro(true);
           return;
         }
       }
