@@ -1,15 +1,19 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import PaperPlaneIntro from "../components/PaperPlaneIntro";
 import ContactExperience from "../components/ContactExperience";
 import ContactForm from "../components/ContactForm";
 import "../styles/contact.css";
+import "../styles/paper-plane.css";
 ---
 
 <BaseLayout
   title="Contact — P M Riyaan"
-  description="Scroll through P M Riyaan's journey, grab the calling card, or send a message straight to the inbox."
+  description="Fold a paper plane, fly through autumn, grab the calling card, or send a message straight to the inbox."
 >
-  <main class="cx-root">
+  <PaperPlaneIntro client:load />
+
+  <main class="cx-root" id="contact-dossier">
     <ContactExperience client:load />
 
     <section class="cx-inbox-section" aria-labelledby="direct-note-heading">
